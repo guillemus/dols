@@ -1,0 +1,31 @@
+[tools]
+odin = "dev-2026-12"
+"aqua:nushell/nushell" = "0.117.0"
+
+[tasks.build]
+description = "Build dols for this machine"
+run = "nu build.nu"
+
+[tasks.release]
+description = "Build dols for any machine of this platform"
+run = "nu build.nu release"
+
+[tasks.debug]
+description = "Build dols with debug info"
+run = "nu build.nu debug"
+
+[tasks.test]
+description = "Run the tests, or only the named ones"
+run = "nu build.nu test"
+
+[tasks.odinfmt]
+description = "Build odinfmt"
+run = "nu build.nu odinfmt"
+
+[tasks.odinfmt-test]
+description = "Run the odinfmt snapshot tests"
+run = "nu build.nu odinfmt-test"
+
+[tasks.ci]
+description = "Run all tests, then release builds of dols and odinfmt"
+run = "nu build.nu ci --test"

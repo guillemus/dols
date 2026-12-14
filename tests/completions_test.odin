@@ -5776,7 +5776,7 @@ ast_completion_fake_method_proc_alias_cross_package :: proc(t: ^testing.T) {
 			{
 				pkg = "core",
 				source = `package core
-				import "math"
+				import "../math"
 				Rect :: math.Rect
 				rect_area :: math.rect_area
 				`,
@@ -5827,7 +5827,7 @@ ast_completion_alias_index_package_completion :: proc(t: ^testing.T) {
 		test.Package {
 			pkg = "pkg_b",
 			source = `package pkg_b
-			import _pkg_a "pkg_a"
+			import _pkg_a "../pkg_a"
 
 			pkg_a :: _pkg_a
 
@@ -5863,7 +5863,7 @@ ast_completion_forward_index_package_completion :: proc(t: ^testing.T) {
 		test.Package {
 			pkg = "pkg_b",
 			source = `package pkg_b
-			import "pkg_a"
+			import "../pkg_a"
 
 			pkg_a :: pkg_a
 

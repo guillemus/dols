@@ -2,23 +2,25 @@ package odinfmt_test
 
 
 calls :: proc() {
-	aaaaaaaaaaaaa44444444777aaesult := vk.CreateInsaaaaaadafaddddadwadawdwadawdawddgddaaaknce(
-		my_really_cool_call(
-			aaaaaaaaaaaaaaaaaaaaa,
-			bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,
-			cccccccccccccccccccccccccccccccc,
-			ddddddddddddddddddddddddddddddddddddd,
-		),
-	)
+	aaaaaaaaaaaaa44444444777aaesult :=
+		vk.CreateInsaaaaaadafaddddadwadawdwadawdawddgddaaaknce(
+			my_really_cool_call(
+				aaaaaaaaaaaaaaaaaaaaa,
+				bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,
+				cccccccccccccccccccccccccccccccc,
+				ddddddddddddddddddddddddddddddddddddd,
+			),
+		)
 
-	aaaaaaaaaaaaa44444444777aaesult = vk.CreateInsaaaaaadafaddddadwadawdwadawdawddgddaaaknce(
-		my_really_cool_call(
-			aaaaaaaaaaaaaaaaaaaaa,
-			bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,
-			cccccccccccccccccccccccccccccccc,
-			ddddddddddddddddddddddddddddddddddddd,
-		),
-	)
+	aaaaaaaaaaaaa44444444777aaesult =
+		vk.CreateInsaaaaaadafaddddadwadawdwadawdawddgddaaaknce(
+			my_really_cool_call(
+				aaaaaaaaaaaaaaaaaaaaa,
+				bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,
+				cccccccccccccccccccccccccccccccc,
+				ddddddddddddddddddddddddddddddddddddd,
+			),
+		)
 
 	result := vk.CreateInsance(
 		my_really_cool_call(
@@ -113,7 +115,8 @@ calls :: proc() {
 				a = aaaaaaaaaaaaaaaaaaaaa,
 				b = bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,
 				c = cccccccccccccccccccccccccccccccc,
-				d = ddddddddddddddddddddddddddddddddddddd + ddddddddddddddddddddddddddddddddddddd,
+				d = ddddddddddddddddddddddddddddddddddddd +
+				ddddddddddddddddddddddddddddddddddddd,
 			},
 		),
 	)

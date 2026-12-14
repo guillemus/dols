@@ -12,10 +12,18 @@ if_two :: proc() {
 }
 
 if_three :: proc() {
-	if position_in_node(position_context.binary.raaaaaaaaaaaaaaaaaaaight, position_context.position) {
-	}
+	if position_in_node(
+		position_context.binary.raaaaaaaaaaaaaaaaaaaight,
+		position_context.position) {
+ 	}
 
-	if contains_comments_in_range(p, v.list[0].pos, v.list[len(v.list) - 1].end) {
-
+	 if contains_comments_in_range(
+		p,
+		v.list[0].pos,
+		v.list[len(v.list) - 1].end,
+	) {
+	
 	}
 }
+
+

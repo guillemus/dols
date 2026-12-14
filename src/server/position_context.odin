@@ -561,6 +561,7 @@ position_in_node :: proc(node: $T/^ast.Node, position: common.AbsolutePosition) 
 }
 
 position_in_node_or_label :: proc(node: $T/^ast.Node, position: common.AbsolutePosition) -> bool {
+	node := unroll_range_view(node)
 	if position_in_node(node, position) {
 		return true
 	}
@@ -607,6 +608,7 @@ get_document_position_node :: proc(node: ^ast.Node, position_context: ^DocumentP
 	if node == nil {
 		return
 	}
+	node := unroll_range_view(node)
 
 	if !position_in_node_or_label(node, position_context.position) {
 		return

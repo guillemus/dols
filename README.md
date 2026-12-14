@@ -24,11 +24,12 @@ Keep the `builtin` folder next to `dols`.
 
 ### From source
 
-On macOS:
+Install [mise](https://mise.jdx.dev), which brings the pinned Odin and Nushell. On macOS:
 
 ```bash
-./build.sh
-./odinfmt.sh
+mise install
+mise run build
+mise run odinfmt
 mkdir -p ~/.local/bin
 # copying over a binary in place makes macOS kill it
 rm -f ~/.local/bin/dols ~/.local/bin/odinfmt
@@ -36,6 +37,15 @@ cp -R dols odinfmt builtin ~/.local/bin/
 ```
 
 In order for `dols` to find symbols for builtin types and procedures, the `builtin` folder in the repo needs to be located next to the `dols` binary. Alternatively you can specify the path to this folder using the `OLS_BUILTIN_FOLDER` environment variable.
+
+### Tests
+
+```bash
+mise run test
+mise run test tests.ast_hover_in_nested_blocks
+```
+
+Most tests start a real `dols` and talk to it over LSP, like an editor does. `mise run test` builds that `dols` first.
 
 ## Thanks
 

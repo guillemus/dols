@@ -205,6 +205,7 @@ visit_node :: proc(node: ^ast.Node, builder: ^SemanticTokenBuilder) {
 	if node == nil {
 		return
 	}
+	node := unroll_range_view(node)
 
 	#partial switch n in node.derived {
 	case ^ast.Ellipsis:

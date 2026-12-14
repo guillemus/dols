@@ -33,6 +33,7 @@ Printer :: struct {
 	line_indentation:     int, //Indentation depth of the current line.
 	trailing_comments:    [dynamic]Trailing_Comment_Record,
 	constant_alignment:   map[int]int,
+	unroll_args:          map[^ast.Range_Stmt][]^ast.Expr, // only for older `core:odin/ast`, see unroll_range_view
 }
 
 Disabled_Info :: struct {

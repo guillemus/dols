@@ -335,7 +335,7 @@ hover_layout_foreign_package_alias :: proc(t: ^testing.T) {
 		test.Package {
 			pkg = "pkg_b",
 			source = `package pkg_b
-		import c "pkg_c"
+		import c "../pkg_c"
 		E :: enum c.Int { A, B }
 		BF :: bit_field c.Int { x: u8 | 4 }
 		S :: struct #align(size_of(c.Int) * 4) { a: u8 }

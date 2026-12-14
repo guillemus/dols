@@ -1,16 +1,16 @@
 package align_comments
 
 basic_run :: proc() {
-	x := 10 // first
+	x := 10           // first
 	longer_var := 200 // second
-	z := 3 // third
+	z := 3            // third
 }
 
 split_by_blank_line :: proc() {
-	a := 1 // group one
+	a := 1  // group one
 	bb := 2 // group one
 
-	ccc := 3 // group two
+	ccc := 3  // group two
 	dddd := 4 // group two
 }
 

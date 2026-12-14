@@ -335,6 +335,7 @@ resolve_node :: proc(node: ^ast.Node, data: ^FileResolveData) {
 	if node == nil {
 		return
 	}
+	node := unroll_range_view(node)
 	// Only cancel between nodes. Nested type resolution assumes it can finish the current node.
 	if data.should_cancel != nil && data.should_cancel() {
 		data.cancelled^ = true

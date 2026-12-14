@@ -936,6 +936,7 @@ visit_stmt :: proc(
 	if stmt == nil {
 		return empty()
 	}
+	stmt := unroll_range_view(p, stmt)
 
 	if stmt.pos.line in p.disabled_lines {
 		return visit_disabled(p, stmt)
@@ -1209,7 +1210,7 @@ visit_stmt :: proc(
 			document = cons(document, text("#reverse"), break_with_no_newline())
 		}
 
-		if unroll_args, unroll := range_unroll_args(v); unroll {
+		if unroll_args, unroll := range_unroll_args(p, v); unroll {
 			document = visit_unroll_prefix(p, document, unroll_args)
 		}
 

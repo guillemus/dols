@@ -27,7 +27,7 @@ line_comments_one_line_seperation :: proc() {
 
 
 	// comment
-
+	
 	thing: int
 }
 
@@ -35,10 +35,10 @@ line_comments_one_line_seperation :: proc() {
 //More comments YAY
 
 bracket_comments_alignment :: proc() {
-	{ 	// Describe block
-		a := 10
-		// etc..
-	}
+    {   // Describe block
+        a := 10
+        // etc..
+    }
 }
 
 empty_odin_fmt_block :: proc() {
@@ -84,7 +84,7 @@ Bar :: struct{}
 // odinfmt: enable
 
 // Foo doc
-Foo :: struct {}
+Foo :: struct   {}
 
 // Merged trailing comments must not glue into `// first// second`.
 check_two :: proc(cond: bool, msg: string) {}
@@ -110,7 +110,7 @@ Guarded_Fields :: struct {
 	//odinfmt:disable
 	code:  string,
 	//odinfmt:enable
-	why:  string,
+	why:   string,
 }
 
 asm_comments_are_not_reemitted :: asm() {

@@ -21,3 +21,32 @@ range_unroll_args :: proc(stmt: ^ast.Range_Stmt) -> []^ast.Expr {
 		return nil
 	}
 }
+
+when HAS_UNROLL_ARGS {
+	unroll_range_view :: proc(node: $T/^ast.Node) -> T {
+		return node
+	}
+} else {
+	// Older `core:odin/ast` keeps `#unroll for x in xs` as its own node. This shows it as the
+	// Range_Stmt that newer versions use, so the server only has to handle Range_Stmt.
+	unroll_range_view :: proc(node: $T/^ast.Node) -> T {
+		if node == nil do return node
+
+		unroll, is_unroll := node.derived.(^ast.Unroll_Range_Stmt)
+		if !is_unroll do return node
+
+		vals := make([dynamic]^ast.Expr, 0, 2, context.temp_allocator)
+		append(&vals, unroll.val0)
+		if unroll.val1 != nil do append(&vals, unroll.val1)
+
+		range := new_type(ast.Range_Stmt, unroll.pos, unroll.end, context.temp_allocator)
+		range.label = unroll.label
+		range.for_pos = unroll.for_pos
+		range.vals = vals[:]
+		range.in_pos = unroll.in_pos
+		range.expr = unroll.expr
+		range.body = unroll.body
+
+		return cast(T)rawptr(range)
+	}
+}

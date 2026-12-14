@@ -1646,13 +1646,6 @@ get_package_mapping :: proc(file: ast.File, config: ^common.Config, directory: s
 			} else {
 				name = path.base(full, false, context.temp_allocator)
 			}
-			// Check if the package already exists in the index and use that path
-			// This handles the case where packages are indexed separately (e.g., in tests)
-			test_path := path.join(elems = {"test", pkg_name}, allocator = context.temp_allocator)
-			if _, exists := indexer.index.collection.packages[test_path]; exists {
-				full = test_path
-			}
-
 			package_map[name] = full
 		}
 	}

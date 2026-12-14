@@ -234,10 +234,10 @@ expect_signature_labels :: proc(
 
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
-	help, ok := server.get_signature_information(src.document, cursor, &test_config)
+	help, ok := lsp_signature_help(client, cursor)
 
 	if !ok {
 		log.error("Failed get_signature_information")
@@ -277,10 +277,10 @@ expect_signature_labels :: proc(
 expect_signature_parameter_position :: proc(t: ^testing.T, src: ^Source, position: int) {
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
-	help, ok := server.get_signature_information(src.document, cursor, &test_config)
+	help, ok := lsp_signature_help(client, cursor)
 	_ = ok
 
 	if help.activeParameter != position {
@@ -299,14 +299,14 @@ expect_completion_labels :: proc(
 
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
 	completion_context := server.CompletionContext {
 		triggerCharacter = trigger_character,
 	}
 
-	completion_list, ok := server.get_completion_list(src.document, cursor, completion_context, &test_config)
+	completion_list, ok := lsp_completion(client, cursor, completion_context)
 
 	if !ok {
 		log.error("Failed get_completion_list")
@@ -373,13 +373,13 @@ expect_completion_label_order :: proc(
 
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
 	completion_context := server.CompletionContext {
 		triggerCharacter = trigger_character,
 	}
-	completion_list, ok := server.get_completion_list(src.document, cursor, completion_context, &test_config)
+	completion_list, ok := lsp_completion(client, cursor, completion_context)
 	if !ok {
 		log.error("Failed get_completion_list")
 	}
@@ -414,8 +414,8 @@ expect_completion_docs :: proc(
 
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
 	get_doc :: proc(doc: server.CompletionDocumention) -> string {
 		switch v in doc {
@@ -433,7 +433,7 @@ expect_completion_docs :: proc(
 		triggerCharacter = trigger_character,
 	}
 
-	completion_list, ok := server.get_completion_list(src.document, cursor, completion_context, &test_config)
+	completion_list, ok := lsp_completion(client, cursor, completion_context)
 
 	if !ok {
 		log.error("Failed get_completion_list")
@@ -478,14 +478,14 @@ expect_completion_insert_text :: proc(
 
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
 	completion_context := server.CompletionContext {
 		triggerCharacter = trigger_character,
 	}
 
-	completion_list, ok := server.get_completion_list(src.document, cursor, completion_context, &test_config)
+	completion_list, ok := lsp_completion(client, cursor, completion_context)
 
 	if !ok {
 		log.error("Failed get_completion_list")
@@ -524,14 +524,14 @@ expect_completion_edit_text :: proc(
 ) {
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
 	completion_context := server.CompletionContext {
 		triggerCharacter = trigger_character,
 	}
 
-	completion_list, ok := server.get_completion_list(src.document, cursor, completion_context, &test_config)
+	completion_list, ok := lsp_completion(client, cursor, completion_context)
 
 	if !ok {
 		log.error("Failed get_completion_list")
@@ -571,14 +571,14 @@ expect_completion_edits :: proc(
 ) {
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
 	completion_context := server.CompletionContext {
 		triggerCharacter = trigger_character,
 	}
 
-	completion_list, ok := server.get_completion_list(src.document, cursor, completion_context, &test_config)
+	completion_list, ok := lsp_completion(client, cursor, completion_context)
 	if !ok {
 		log.error("Failed get_completion_list")
 		return
@@ -601,22 +601,16 @@ expect_hover :: proc(t: ^testing.T, src: ^Source, expect_hover_string: string) {
 
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
-	hover, valid, ok := server.get_hover_information(src.document, cursor, &test_config)
-
-	if !ok {
+	hover := client_request(client, "textDocument/hover", position_params(client, cursor))
+	if hover == nil {
 		log.error(t, "Failed get_hover_information")
 		return
 	}
 
-	if !valid {
-		log.error(t, "Failed get_hover_information")
-		return
-	}
-
-	first_strip, _ := strings.remove(hover.contents.value, "```odin\n", 2, context.temp_allocator)
+	first_strip, _ := strings.remove(json_str(json_get(hover, "contents", "value")), "```odin\n", 2, context.temp_allocator)
 	content_without_markdown, _ := strings.remove(first_strip, "\n```", 2, context.temp_allocator)
 
 	if content_without_markdown != expect_hover_string {
@@ -629,10 +623,10 @@ expect_hover_contains :: proc(t: ^testing.T, src: ^Source, expect_substring: str
 
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
-	hover, valid, ok := server.get_hover_information(src.document, cursor, &test_config)
+	hover, valid, ok := lsp_hover(client, cursor)
 
 	if !ok || !valid {
 		log.error(t, "Failed get_hover_information")
@@ -649,10 +643,10 @@ expect_definition_locations :: proc(t: ^testing.T, src: ^Source, expect_location
 
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
-	locations, ok := server.get_definition_location(src.document, cursor, &test_config)
+	locations, ok := lsp_locations(client, "textDocument/definition", position_params(client, cursor))
 	if !ok && len(expect_locations) > 0 {
 		log.error("No definitions found.")
 		return
@@ -706,10 +700,10 @@ expect_type_definition_locations :: proc(t: ^testing.T, src: ^Source, expect_loc
 
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
-	locations, ok := server.get_type_definition_locations(src.document, cursor)
+	locations, ok := lsp_locations(client, "textDocument/typeDefinition", position_params(client, cursor))
 	if !ok && len(expect_locations) > 0 {
 		log.error("No type definitions found.")
 		return
@@ -768,10 +762,11 @@ expect_reference_locations :: proc(
 
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
-	locations, got_references := server.get_references(src.document, cursor, include_declaration = include_declaration)
+	reference_context := fmt.tprintf(`,"context":{{"includeDeclaration":%v}}`, include_declaration)
+	locations, got_references := lsp_locations(client, "textDocument/references", position_params(client, cursor, reference_context))
 	if !got_references && len(expect_locations) > 0 {
 		log.error("No references found.")
 		return
@@ -816,10 +811,10 @@ expect_prepare_rename_range :: proc(t: ^testing.T, src: ^Source, expect_range: c
 
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
-	range, ok := server.get_prepare_rename(src.document, cursor)
+	range, ok := lsp_result(client, "textDocument/prepareRename", position_params(client, cursor), common.Range)
 	if !ok {
 		log.error("Failed to find range")
 	}
@@ -840,12 +835,11 @@ expect_action :: proc(t: ^testing.T, src: ^Source, expect_action_names: []string
 
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
 	input_range := common.Range{cursor, cursor}
-	actions, ok := server.get_code_actions(src.document, ctx, input_range, &test_config)
-	defer delete(actions)
+	actions, ok := lsp_code_actions(client, input_range, ctx)
 	if !ok {
 		log.error("Failed to find actions")
 	}
@@ -876,12 +870,11 @@ expect_action_with_edit :: proc(t: ^testing.T, src: ^Source, action_name: string
 
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
 	input_range := common.Range{cursor, cursor}
-	actions, ok := server.get_code_actions(src.document, {}, input_range, &test_config)
-	defer delete(actions)
+	actions, ok := lsp_code_actions(client, input_range, {})
 	if !ok {
 		log.error("Failed to find actions")
 		return
@@ -890,7 +883,7 @@ expect_action_with_edit :: proc(t: ^testing.T, src: ^Source, action_name: string
 	for action in actions {
 		if action.title == action_name {
 			// Get the text edit for the document
-			if edits, found := action.edit.changes[src.document.uri.uri]; found {
+			if edits, found := action.edit.changes[client.main_uri]; found {
 				if len(edits) > 0 {
 					actual_text := edits[0].newText
 					testing.expectf(
@@ -929,12 +922,11 @@ expect_action_applied :: proc(
 
 	cursor := source_remove_cursor(src)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
 	input_range := common.Range{cursor, cursor}
-	actions, ok := server.get_code_actions(src.document, ctx, input_range, &test_config)
-	defer delete(actions)
+	actions, ok := lsp_code_actions(client, input_range, ctx)
 	if !ok {
 		log.error("Failed to find actions")
 		return
@@ -945,14 +937,14 @@ expect_action_applied :: proc(
 			continue
 		}
 
-		edits, found := action.edit.changes[src.document.uri.uri]
+		edits, found := action.edit.changes[client.main_uri]
 
 		if !found {
 			log.errorf("Action '%s' found but has no edits", action_name)
 			return
 		}
 
-		text := apply_text_edits(edits, string(src.document.text))
+		text := apply_text_edits(edits, src.files[0].source)
 
 		testing.expectf(t, text == expected, "\nExpected:\n%s\n\nGot:\n%s", expected, text)
 		return
@@ -1038,17 +1030,11 @@ edits_conflict :: proc(a, b: common.AbsoluteRange) -> bool {
 expect_semantic_tokens :: proc(t: ^testing.T, src: ^Source, expected: []server.SemanticToken) {
 	spall.trace(#procedure)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
 
-	resolve_flag: server.ResolveReferenceFlag
-	symbols_and_nodes := server.resolve_entire_file(src.document)
-
-	range := common.Range {
-		end = {line = 9000000},
-	} //should be enough
-	tokens := server.get_semantic_tokens(src.document, range, symbols_and_nodes)
+	tokens := lsp_semantic_tokens(client)
 
 	testing.expectf(
 		t,
@@ -1152,15 +1138,10 @@ expect_inlay_hints :: proc(t: ^testing.T, src: ^Source) {
 
 	src.main = strings.to_string(src_builder)
 
-	setup(src)
-	defer teardown(src)
+	client := client_start(src)
+	defer client_stop(client)
 
-	symbols_and_nodes := server.resolve_entire_file(src.document)
-
-	range := common.Range {
-		end = {line = 9000000},
-	} //should be enough
-	hints, hints_ok := server.get_inlay_hints(src.document, range, symbols_and_nodes, &test_config)
+	hints, hints_ok := lsp_inlay_hints(client)
 	if !hints_ok {
 		log.error("Failed get_inlay_hints")
 		return

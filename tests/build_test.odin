@@ -88,6 +88,7 @@ refresh_package_aliases_when_hidden_path_setting_changes :: proc(t: ^testing.T) 
 	config.collections["test"] = root
 	config.enable_auto_import_skip_hidden_paths = false
 
+	server.build_cache_ensure()
 	previous_aliases := server.build_cache.pkg_aliases
 	server.build_cache.pkg_aliases = make(map[string][dynamic]string, context.temp_allocator)
 	defer {

@@ -6982,7 +6982,7 @@ ast_hover_generic_proc_type_propagated_through_packages :: proc(t: ^testing.T) {
 			Foo :: struct{}
 		`},
 		test.Package{pkg = "pkg2", source = `package pkg2
-			import "pkg1"
+			import "../pkg1"
 			Bar :: pkg1.Foo
 			`},
 	)
@@ -7249,7 +7249,7 @@ ast_hover_overload_resolve_aliased_arguments :: proc(t: ^testing.T) {
 			Bar :: proc(table: Foo) {}
 		`},
 		test.Package{pkg = "pkg2", source = `package pkg2
-			import "pkg1"
+			import "../pkg1"
 			Foo :: pkg1.Foo
 		`},
 	)

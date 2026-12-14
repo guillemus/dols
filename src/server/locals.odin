@@ -559,6 +559,7 @@ get_locals_stmt :: proc(
 	if stmt == nil {
 		return
 	}
+	stmt := unroll_range_view(stmt)
 
 	if stmt.pos.offset > document_position.position && !position_in_node_or_label(stmt, document_position.position) {
 		return

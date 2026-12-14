@@ -1445,6 +1445,8 @@ get_selector_completion :: proc(
 				append(&packages, built)
 			}
 		} else {
+			// A package reached through an alias in another package may not be built yet.
+			try_build_package(selector.pkg)
 			append(&packages, selector.pkg)
 		}
 

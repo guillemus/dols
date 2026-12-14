@@ -58,6 +58,10 @@ append_method_completion :: proc(
 	remove_edit, ok := create_remove_edit(position_context)
 	if !ok do return
 
+	for imp in ast_context.imports {
+		alias_methods_collect_missing(imp.name)
+	}
+
 	if value, is_untyped := selector_symbol.value.(SymbolUntypedValue); is_untyped {
 		for c in untyped_map[value.type] {
 			method := Method {
@@ -380,4 +384,40 @@ build_method_call_text :: proc(
 	}
 
 	return new_text
+}
+
+// A package is collected without the aliases that point into packages not built then, like
+// `rect_area :: math.rect_area`. Builds those packages and adds the aliases that are still missing.
+@(private)
+alias_methods_collect_missing :: proc(pkg_name: string) {
+	collection := &indexer.index.collection
+	pkg, found := collection.packages[pkg_name]
+	if !found do return
+
+	method_names := make(map[string]struct{}, context.temp_allocator)
+	for _, entries in pkg.methods {
+		for entry in entries {
+			method_names[entry.name] = {}
+		}
+	}
+
+	missing := make([dynamic]^Symbol, context.temp_allocator)
+	for name, symbol in pkg.symbols {
+		value := symbol.value.(SymbolGenericValue) or_continue
+		selector := value.expr.derived.(^ast.Selector_Expr) or_continue
+		_ = selector.expr.derived.(^ast.Ident) or_continue
+
+		if name not_in method_names {
+			append(&missing, symbol)
+		}
+	}
+
+	for symbol in missing {
+		selector := symbol.value.(SymbolGenericValue).expr.derived.(^ast.Selector_Expr)
+		target := selector.expr.derived.(^ast.Ident)
+		try_build_package(target.name)
+
+		visited := make(map[^Symbol]struct{}, context.temp_allocator)
+		collect_alias_method(collection, symbol, &visited)
+	}
 }

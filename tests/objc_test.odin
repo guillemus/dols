@@ -26,7 +26,7 @@ objc_block :: proc(invoke: $T, args: ..any) -> ^Objc_Block(T) ---
 		test.Package {
 			pkg = "CA",
 			source = `package CA
-import intrinsics "base/intrinsics"
+import intrinsics "../base/intrinsics"
 
 InstanceType :: intrinsics.objc_instancetype
 
@@ -94,7 +94,7 @@ IvarLeaf_fake_method :: proc(self: ^IvarLeaf) ---
 		test.Package {
 			pkg = "NS",
 			source = `package NS
-import intrinsics "base/intrinsics"
+import intrinsics "../base/intrinsics"
 
 A :: intrinsics.objc_instancetype
 B :: A
@@ -141,7 +141,7 @@ Object_alpha :: proc "c" (self: ^Object) ---
 		test.Package {
 			pkg = "AppKit",
 			source = `package AppKit
-import Foundation "NS"
+import Foundation "../NS"
 
 Object :: Foundation.Object
 
@@ -172,7 +172,7 @@ RotationGestureRecognizer_zeta :: proc "c" (self: ^RotationGestureRecognizer) --
 					{
 						name = "aliases.odin",
 						source = `package Cross
-import intrinsics "base/intrinsics"
+import intrinsics "../base/intrinsics"
 
 InstanceType :: intrinsics.objc_instancetype
 `,
@@ -207,7 +207,7 @@ Base :: struct {}
 		test.Package {
 			pkg = "IvarCross",
 			source = `package IvarCross
-import Parent "IvarBase"
+import Parent "../IvarBase"
 
 @(objc_class="IvarCross", objc_implement, objc_superclass=Parent.Base)
 Child :: struct {}
@@ -216,7 +216,7 @@ Child :: struct {}
 		test.Package {
 			pkg = "Fake",
 			source = `package Fake
-import intrinsics "base/intrinsics"
+import intrinsics "../base/intrinsics"
 
 objc_instancetype :: rawptr
 FakeInstanceType :: distinct intrinsics.objc_instancetype
