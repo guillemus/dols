@@ -64,7 +64,7 @@ if [[ $1 == "release" ]]
 then
     shift
 
-    odin build src/ -show-timings -collection:src=src -out:ols -no-bounds-check -o:speed -define:VERSION=$OLS_VERSION "$@"
+    odin build src/ -show-timings -collection:src=src -out:dols -no-bounds-check -o:speed -define:VERSION=$OLS_VERSION "$@"
     exit 0
 fi
 
@@ -72,8 +72,8 @@ if [[ $1 == "debug" ]]
 then
     shift
 
-    odin build src/ -show-timings -collection:src=src -out:ols -microarch:native -no-bounds-check -use-separate-modules -define:VERSION=$OLS_VERSION-debug -debug "$@"
+    odin build src/ -show-timings -collection:src=src -out:dols -microarch:native -no-bounds-check -use-separate-modules -define:VERSION=$OLS_VERSION-debug -debug "$@"
     exit 0
 fi
 
-odin build src/ -show-timings -collection:src=src -out:ols -microarch:native -no-bounds-check -o:speed -define:VERSION=$OLS_VERSION "$@"
+odin build src/ -show-timings -collection:src=src -out:dols -microarch:native -no-bounds-check -o:speed -define:VERSION=$OLS_VERSION "$@"

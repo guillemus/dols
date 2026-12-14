@@ -20,9 +20,9 @@ if "%1" == "test" (
 ) else if "%1" == "build_test" (
 	odin build tests -build-mode:test -collection:src=src -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true -extra-linker-flags:"/STACK:4000000,2000000" %2 %3 %4 %5 %6 %7 %8 %9
 ) else if "%1" == "release" (
-    odin build src\ -show-timings -collection:src=src -out:ols.exe -o:speed -no-bounds-check -extra-linker-flags:"/STACK:4000000,2000000" -define:VERSION=%version% %2 %3 %4 %5 %6 %7 %8 %9
+    odin build src\ -show-timings -collection:src=src -out:dols.exe -o:speed -no-bounds-check -extra-linker-flags:"/STACK:4000000,2000000" -define:VERSION=%version% %2 %3 %4 %5 %6 %7 %8 %9
 ) else if "%1" == "debug" (
-    odin build src\ -show-timings  -microarch:native  -collection:src=src  -out:ols.exe -o:minimal  -no-bounds-check -use-separate-modules -debug  -extra-linker-flags:"/STACK:4000000,2000000" -define:VERSION=%version%-debug %2 %3 %4 %5 %6 %7 %8 %9
+    odin build src\ -show-timings  -microarch:native  -collection:src=src  -out:dols.exe -o:minimal  -no-bounds-check -use-separate-modules -debug  -extra-linker-flags:"/STACK:4000000,2000000" -define:VERSION=%version%-debug %2 %3 %4 %5 %6 %7 %8 %9
 ) else (
-    odin build src\ -show-timings -microarch:native -collection:src=src -out:ols.exe -o:speed  -no-bounds-check  -extra-linker-flags:"/STACK:4000000,2000000" -define:VERSION=%version% %1 %2 %3 %4 %5 %6 %7 %8 %9
+    odin build src\ -show-timings -microarch:native -collection:src=src -out:dols.exe -o:speed  -no-bounds-check  -extra-linker-flags:"/STACK:4000000,2000000" -define:VERSION=%version% %1 %2 %3 %4 %5 %6 %7 %8 %9
 )

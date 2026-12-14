@@ -104,7 +104,7 @@ main :: proc() {
 	spall.thread("main")
 
 	if len(os.args) > 1 && os.args[1] == "version" {
-		fmt.println("ols version", VERSION)
+		fmt.println("dols version", VERSION)
 		os.exit(0)
 	}
 	reader := server.make_reader(os_read, cast(rawptr)os.stdin)

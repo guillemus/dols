@@ -160,7 +160,7 @@ checker_dir :: proc() -> string {
 			log.errorf("Failed to find the temporary directory: %v", err)
 			return ""
 		}
-		checker.dir = fmt.aprintf("%s/ols-%d", temp, os.get_pid(), allocator = checker.allocator)
+		checker.dir = fmt.aprintf("%s/dols-%d", temp, os.get_pid(), allocator = checker.allocator)
 		_ = os.make_directory(checker.dir)
 	}
 	return checker.dir

@@ -14,7 +14,7 @@
 *.suo
 *.spall
 *node_modules
-/ols
+/dols
 /odinfmt
 tests/tests
 ols.json

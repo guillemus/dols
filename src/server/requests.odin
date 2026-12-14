@@ -1139,9 +1139,9 @@ get_builtin_path :: proc(allocator := context.allocator) -> string {
 	search_paths := make([dynamic]string, context.temp_allocator)
 	append(&search_paths, builtin_path)
 	when ODIN_OS == .Linux || ODIN_OS == .FreeBSD || ODIN_OS == .NetBSD {
-		append(&search_paths, "/usr/share/ols/builtin")
+		append(&search_paths, "/usr/share/dols/builtin")
 	} else when ODIN_OS == .Darwin {
-		append(&search_paths, "/Library/Application Support/ols/builtin")
+		append(&search_paths, "/Library/Application Support/dols/builtin")
 	}
 	env_var_name :: "OLS_BUILTIN_FOLDER"
 	if env := os.get_env(env_var_name, context.temp_allocator); env != "" {
@@ -1155,7 +1155,7 @@ get_builtin_path :: proc(allocator := context.allocator) -> string {
 	}
 	log.errorf(
 		"Failed to find the builtin folder at `%v`\n" +
-		"Please ensure the `builtin` folder that ships with `ols` is located next to the `ols` binary as it is required for ols to work with builtins.\n" +
+		"Please ensure the `builtin` folder that ships with `dols` is located next to the `dols` binary as it is required for dols to work with builtins.\n" +
 		"Alternatively you can specify this path using the `%v` environment variable.",
 		builtin_path,
 		env_var_name,

@@ -2,6 +2,41 @@
 
 A faster fork of [ols](https://github.com/DanielGavin/ols), the Odin language server, made mainly for Neovim on macOS. It builds with the latest Odin release.
 
+## Installation
+
+You need [Odin](https://odin-lang.org/docs/install/) installed. The [releases](https://github.com/guillemus/dols/releases) have compiled `dols` and `odinfmt` binaries. The config file is still `ols.json`.
+
+On macOS and Linux:
+
+```bash
+# or x86_64-darwin, arm64-unknown-linux-gnu, x86_64-unknown-linux-gnu
+target=arm64-darwin
+mkdir -p ~/.local/bin && cd ~/.local/bin
+curl -fLO https://github.com/guillemus/dols/releases/latest/download/dols-$target.zip
+unzip -o dols-$target.zip && rm dols-$target.zip
+mv dols-$target dols
+mv odinfmt-$target odinfmt
+```
+
+On Windows, extract `dols-x86_64-pc-windows-msvc.zip`, rename the binaries to `dols.exe` and `odinfmt.exe`, and add the folder to your `PATH`.
+
+Keep the `builtin` folder next to `dols`.
+
+### From source
+
+On macOS:
+
+```bash
+./build.sh
+./odinfmt.sh
+mkdir -p ~/.local/bin
+# copying over a binary in place makes macOS kill it
+rm -f ~/.local/bin/dols ~/.local/bin/odinfmt
+cp -R dols odinfmt builtin ~/.local/bin/
+```
+
+In order for `dols` to find symbols for builtin types and procedures, the `builtin` folder in the repo needs to be located next to the `dols` binary. Alternatively you can specify the path to this folder using the `OLS_BUILTIN_FOLDER` environment variable.
+
 ## Thanks
 
 dols is built on ols by [Daniel Gavin](https://github.com/DanielGavin) and its [contributors](https://github.com/DanielGavin/ols/graphs/contributors). The language server is their work. Thank you!
@@ -9,7 +44,7 @@ dols is built on ols by [Daniel Gavin](https://github.com/DanielGavin) and its [
 ## Table Of Contents
 
 -   [Installation](#installation)
-	-   [Configuration](#Configuration)
+-   [Configuration](#configuration)
 -   [Features](#features)
 -   [Clients](#clients)
 	-   [Vs Code](#vs-code)
@@ -20,22 +55,7 @@ dols is built on ols by [Daniel Gavin](https://github.com/DanielGavin) and its [
 	-   [Helix](#helix)
 	-   [Micro](#micro)
 
-## Installation
-
-The binaries keep their names, `ols` and `odinfmt`. On macOS:
-
-```bash
-./build.sh
-./odinfmt.sh
-mkdir -p ~/.local/bin
-# copying over a binary in place makes macOS kill it
-rm -f ~/.local/bin/ols ~/.local/bin/odinfmt
-cp -R ols odinfmt builtin ~/.local/bin/
-```
-
-In order for `ols` to find symbols for builtin types and procedures, the `builtin` folder in the repo needs to be located next to the `ols` binary. Alternatively you can specify the path to this folder using the `OLS_BUILTIN_FOLDER` environment variable.
-
-### Configuration
+## Configuration
 
 In order for the language server to index your files, it must know about your collections.
 
@@ -289,7 +309,7 @@ There is a plugin that makes the setup easier, called [nvim-lspconfig](https://g
 A simple configuration that uses the default `ols` settings would be like this:
 
 ```lua
-require'lspconfig'.ols.setup {}
+require'lspconfig'.ols.setup { cmd = { "dols" } }
 ```
 
 And here is an example of a configuration with a couple of settings applied:
