@@ -18,6 +18,39 @@ when ODIN_OS == .Windows {
 	delimiter :: ":"
 }
 
+Odin_File :: struct {
+	fullpath:          string,
+	size:              i64,
+	modification_time: i64, // unix nanoseconds on posix, FILETIME on windows; only compared for equality
+	is_link:           bool,
+}
+
+Odin_Dir :: struct {
+	fullpath:          string,
+	modification_time: i64,
+}
+
+// Whether dir is an excluded directory or lies inside one. Exclusions are lowercase with forward slashes.
+dir_is_excluded :: proc(dir: string, exclude_dirs: []string) -> bool {
+	if len(exclude_dirs) == 0 {
+		return false
+	}
+
+	lower := strings.to_lower(dir, context.temp_allocator)
+	for excluded in exclude_dirs {
+		if excluded == "" {
+			continue
+		}
+		if lower == excluded {
+			return true
+		}
+		if len(lower) > len(excluded) && lower[len(excluded)] == '/' && strings.has_prefix(lower, excluded) {
+			return true
+		}
+	}
+	return false
+}
+
 lookup_in_path :: proc(name: string) -> (string, bool) {
 	path := os.get_env("PATH", context.temp_allocator)
 
@@ -116,15 +149,40 @@ when ODIN_OS == .Darwin || ODIN_OS == .FreeBSD || ODIN_OS == .OpenBSD || ODIN_OS
 		return 0, true, stdout[0:index]
 	}
 
-	search_for_odin_files :: proc(base_path: string, exclude_file: string, dir_blacklist: []string, odin_files_out: ^[dynamic]string) {
+	search_for_odin_files :: proc(
+		base_path: string,
+		exclude_dirs: []string,
+		dir_blacklist: []string,
+		odin_files_out: ^[dynamic]Odin_File,
+		dirs_out: ^[dynamic]Odin_Dir = nil,
+	) {
+		if dirs_out != nil {
+			if base_info, err := os.stat(base_path, context.temp_allocator); err == nil {
+				append(
+					dirs_out,
+					Odin_Dir {
+						fullpath          = strings.clone(base_path, context.temp_allocator),
+						modification_time = time.time_to_unix_nano(base_info.modification_time),
+					},
+				)
+			}
+		}
+
 		w := os.walker_create(base_path)
 		defer os.walker_destroy(&w)
 		for info in os.walker_walk(&w) {
 			if info.type == .Directory {
-				dir, _ := filepath.replace_separators(info.fullpath, '/', context.temp_allocator)
-				dir_name := filepath.base(dir)
-				if slice.contains(dir_blacklist, dir_name) {
+				dir_name := filepath.base(info.fullpath)
+				if slice.contains(dir_blacklist, dir_name) || dir_is_excluded(info.fullpath, exclude_dirs) {
 					os.walker_skip_dir(&w)
+				} else if dirs_out != nil {
+					append(
+						dirs_out,
+						Odin_Dir {
+							fullpath          = strings.clone(info.fullpath, context.temp_allocator),
+							modification_time = time.time_to_unix_nano(info.modification_time),
+						},
+					)
 				}
 				continue
 			}
@@ -134,10 +192,15 @@ when ODIN_OS == .Darwin || ODIN_OS == .FreeBSD || ODIN_OS == .OpenBSD || ODIN_OS
 			}
 
 			if strings.has_suffix(info.name, ".odin") {
-				slash_path, _ := filepath.replace_separators(info.fullpath, '/', context.temp_allocator)
-				if !strings.equal_fold(slash_path, exclude_file) {
-					append(odin_files_out, strings.clone(info.fullpath, context.temp_allocator))
-				}
+				append(
+					odin_files_out,
+					Odin_File {
+						fullpath = strings.clone(info.fullpath, context.temp_allocator),
+						size = info.size,
+						modification_time = time.time_to_unix_nano(info.modification_time),
+						is_link = info.type == .Symlink,
+					},
+				)
 			}
 		}
 	}

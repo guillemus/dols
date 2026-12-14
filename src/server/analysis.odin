@@ -22,13 +22,70 @@ UsingStatement :: struct {
 	pkg_name: string,
 }
 
+RECURSION_INLINE_CAP :: 16
+
+RecursionSet :: struct {
+	inline_items: [RECURSION_INLINE_CAP]rawptr,
+	inline_len:   int,
+	overflow:     map[rawptr]struct{},
+	allocator:    mem.Allocator,
+}
+
+recursion_set_add :: proc(set: ^RecursionSet, raw: rawptr) -> bool {
+	for i in 0 ..< set.inline_len {
+		if set.inline_items[i] == raw {
+			return true
+		}
+	}
+	if set.inline_len < RECURSION_INLINE_CAP {
+		if len(set.overflow) > 0 && raw in set.overflow {
+			return true
+		}
+		set.inline_items[set.inline_len] = raw
+		set.inline_len += 1
+		return false
+	}
+	if set.overflow == nil {
+		set.overflow = make(map[rawptr]struct{}, 32, set.allocator)
+	}
+	if raw in set.overflow {
+		return true
+	}
+	set.overflow[raw] = {}
+	return false
+}
+
+recursion_set_remove :: proc(set: ^RecursionSet, raw: rawptr) {
+	for i := set.inline_len - 1; i >= 0; i -= 1 {
+		if set.inline_items[i] == raw {
+			set.inline_len -= 1
+			set.inline_items[i] = set.inline_items[set.inline_len]
+			return
+		}
+	}
+	if len(set.overflow) > 0 {
+		delete_key(&set.overflow, raw)
+	}
+}
+
+recursion_set_clear :: proc(set: ^RecursionSet) {
+	set.inline_len = 0
+	if len(set.overflow) > 0 {
+		clear(&set.overflow)
+	}
+}
+
 AstContext :: struct {
-	locals:  [dynamic]LocalGroup, //locals all the way to the document position
+	locals:  LocalStore, //locals all the way to the document position
 	globals: map[string]GlobalExpr,
+	when_expr_map: map[string]When_Expr, //folded from globals, built on first use
+	global_symbol_memo: map[^ast.Expr]SymbolResult, //context-free results of global declarations, keyed by their expression
+	package_docs_memo: map[string]PackageDocs,
+	when_expr_map_ready: bool,
 	labels:  map[string]^ast.Ident,
 
-	recursion_map:             map[rawptr]struct{},
-	generic_recursion_map:     map[rawptr]struct{},
+	recursion_map:             RecursionSet,
+	generic_recursion_map:     RecursionSet,
 	usings:                    [dynamic]UsingStatement,
 	file:                      ast.File,
 	allocator:                 mem.Allocator,
@@ -72,12 +129,16 @@ make_ast_context :: proc(
 	allocator := context.temp_allocator,
 ) -> AstContext {
 	ast_context := AstContext {
-		locals                    = make([dynamic]map[string][dynamic]DocumentLocal, 0, allocator),
+		locals = LocalStore {
+			entries     = make([dynamic]LocalEntry, 0, 16, allocator),
+			scope_marks = make([dynamic]int, 0, 8, allocator),
+			heads       = make(map[string]i32, 16, allocator),
+		},
 		globals                   = make(map[string]GlobalExpr, 0, allocator),
 		labels                    = make(map[string]^ast.Ident, 0, allocator),
 		usings                    = make([dynamic]UsingStatement, allocator),
-		recursion_map             = make(map[rawptr]struct{}, 0, allocator),
-		generic_recursion_map     = make(map[rawptr]struct{}, 0, allocator),
+		recursion_map             = RecursionSet{allocator = allocator},
+		generic_recursion_map     = RecursionSet{allocator = allocator},
 		call_expr_recursion_cache = make(map[rawptr]SymbolResult, 0, allocator),
 		file                      = file,
 		imports                   = imports,
@@ -192,7 +253,7 @@ set_ast_package_from_node_scoped :: proc(ast_context: ^AstContext, node: ast.Nod
 
 reset_ast_context :: proc(ast_context: ^AstContext) {
 	ast_context.use_locals = true
-	clear(&ast_context.recursion_map)
+	recursion_set_clear(&ast_context.recursion_map)
 }
 
 tokenizer_error_handler :: proc(pos: tokenizer.Pos, msg: string, args: ..any) {
@@ -1595,7 +1656,7 @@ get_imported_package :: proc(ast_context: ^AstContext, name: string) -> (string,
 }
 
 lookup_objc_alias :: proc(ast_context: ^AstContext, name, pkg: string) -> (Symbol, bool) {
-	symbol, ok := memory_index_lookup(&indexer.index, name, pkg)
+	symbol, ok := index_lookup(name, pkg)
 	if !ok || should_skip_private_symbol(symbol, ast_context.document_package, ast_context.uri) {
 		return {}, false
 	}
@@ -1875,7 +1936,16 @@ contextualize_objc_call_symbol :: proc(ast_context: ^AstContext, symbol: Symbol,
 	return result
 }
 
-check_node_recursion :: proc(recursion_map: ^map[rawptr]struct{}, node: ^ast.Node) -> bool {
+check_node_recursion :: proc {
+	check_node_recursion_set,
+	check_node_recursion_map,
+}
+
+check_node_recursion_set :: proc(recursion_map: ^RecursionSet, node: ^ast.Node) -> bool {
+	return recursion_set_add(recursion_map, cast(rawptr)node)
+}
+
+check_node_recursion_map :: proc(recursion_map: ^map[rawptr]struct{}, node: ^ast.Node) -> bool {
 	raw := cast(rawptr)node
 
 	if raw in recursion_map {
@@ -1911,7 +1981,7 @@ resolve_location_type_expression :: proc(ast_context: ^AstContext, node: ^ast.Ex
 	if check_node_recursion(&ast_context.recursion_map, node) {
 		return {}, false
 	}
-	defer delete_key(&ast_context.recursion_map, node)
+	defer recursion_set_remove(&ast_context.recursion_map, node)
 
 	// TODO: there is likely more of these that will need to be added
 	#partial switch n in node.derived {
@@ -1937,7 +2007,7 @@ resolve_location_type_expression :: proc(ast_context: ^AstContext, node: ^ast.Ex
 }
 
 resolve_type_expression :: proc(ast_context: ^AstContext, node: ^ast.Expr) -> (Symbol, bool) {
-	clear(&ast_context.recursion_map)
+	recursion_set_clear(&ast_context.recursion_map)
 	symbol := Symbol{}
 	ok := internal_resolve_type_expression(ast_context, node, &symbol)
 	return symbol, ok
@@ -1963,7 +2033,7 @@ internal_resolve_type_expression :: proc(ast_context: ^AstContext, node: ^ast.Ex
 	if check_node_recursion(&ast_context.recursion_map, node) {
 		return false
 	}
-	defer delete_key(&ast_context.recursion_map, node)
+	defer recursion_set_remove(&ast_context.recursion_map, node)
 
 	ok := false
 
@@ -2024,7 +2094,7 @@ internal_resolve_type_expression :: proc(ast_context: ^AstContext, node: ^ast.Ex
 		out^, ok = resolve_binary_expression(ast_context, v)
 		return ok
 	case ^ast.Ident:
-		delete_key(&ast_context.recursion_map, v)
+		recursion_set_remove(&ast_context.recursion_map, v)
 		out^, ok = internal_resolve_type_identifier(ast_context, v^)
 		return ok
 	case ^ast.Basic_Lit:
@@ -2093,7 +2163,7 @@ internal_resolve_type_expression :: proc(ast_context: ^AstContext, node: ^ast.Ex
 		out.type = .Type
 		out.pkg = get_package_from_node(v.node)
 		out.name = ast_context.field_name.name
-		out.uri = common.create_uri(v.pos.file, ast_context.allocator).uri
+		out.uri = common.file_uri(v.pos.file)
 		out.value = SymbolSliceValue {
 			expr = v.expr,
 		}
@@ -2166,9 +2236,7 @@ internal_resolve_type_expression :: proc(ast_context: ^AstContext, node: ^ast.Ex
 		}
 		return ok
 	case ^ast.Ternary_When_Expr:
-		when_expr_map := make_when_expr_map()
-		register_when_consts_from_globals(&when_expr_map, ast_context.globals)
-		if resolve_when_condition(v.cond, when_expr_map) {
+		if resolve_when_condition(v.cond, when_expr_map_get(ast_context)) {
 			ok = internal_resolve_type_expression(ast_context, v.x, out)
 			return ok
 		}
@@ -2316,7 +2384,9 @@ resolve_index_expr :: proc(ast_context: ^AstContext, index_expr: ^ast.Index_Expr
 		ok = internal_resolve_type_expression(ast_context, v.expr, &symbol)
 	case SymbolBasicValue:
 		if v.ident.name == "string" {
-			v.ident.name = "u8"
+			u8_ident := new_type(ast.Ident, v.ident.pos, v.ident.end, ast_context.allocator)
+			u8_ident.name = "u8"
+			indexed.value = SymbolBasicValue{ident = u8_ident}
 			indexed.name = "u8"
 			return indexed, true
 		}
@@ -2703,6 +2773,27 @@ resolve_field_access_through_imported_alias :: proc(
 }
 
 // returns the symbol of the first return type of a proc
+PackageDocs :: struct {
+	doc:     string,
+	comment: string,
+}
+
+package_docs_get :: proc(ast_context: ^AstContext, pkg_name: string, pkg: SymbolPackage) -> PackageDocs {
+	if docs, found := ast_context.package_docs_memo[pkg_name]; found {
+		return docs
+	}
+
+	docs := PackageDocs {
+		doc     = construct_package_docs(pkg.doc, ast_context.allocator),
+		comment = construct_package_docs(pkg.comment, ast_context.allocator),
+	}
+	if ast_context.package_docs_memo == nil {
+		ast_context.package_docs_memo = make(map[string]PackageDocs, ast_context.allocator)
+	}
+	ast_context.package_docs_memo[pkg_name] = docs
+	return docs
+}
+
 resolve_symbol_proc_first_return_symbol :: proc(ast_context: ^AstContext, symbol: Symbol) -> (Symbol, bool) {
 	if v, ok := symbol.value.(SymbolProcedureValue); ok {
 		if len(v.return_types) > 0 {
@@ -2747,7 +2838,7 @@ internal_resolve_type_identifier :: proc(ast_context: ^AstContext, node: ast.Ide
 	if check_node_recursion(&ast_context.recursion_map, ident) {
 		return {}, false
 	}
-	defer delete_key(&ast_context.recursion_map, ident)
+	defer recursion_set_remove(&ast_context.recursion_map, ident)
 
 	//Try to prevent stack overflows and prevent indexing out of bounds.
 	if ast_context.deferred_count >= DeferredDepth {
@@ -2782,13 +2873,13 @@ internal_resolve_type_identifier :: proc(ast_context: ^AstContext, node: ast.Ide
 					name = ident.name,
 					pkg = ast_context.current_package,
 					value = SymbolBasicValue{ident = ident},
-					uri = common.create_uri(ident.pos.file, ast_context.allocator).uri,
+					uri = common.file_uri(ident.pos.file),
 				},
 				true
 		}
 	}
 
-	if local, ok := get_local(ast_context^, node); ok && (ast_context.use_locals || local.local_global) {
+	if local, ok := get_local(ast_context, node); ok && (ast_context.use_locals || local.local_global) {
 		return resolve_local_identifier(ast_context, node, &local)
 	}
 
@@ -3017,7 +3108,7 @@ resolve_local_identifier :: proc(
 	return symbol, ok
 }
 
-resolve_global_identifier :: proc(
+resolve_global_expr_symbol :: proc(
 	ast_context: ^AstContext,
 	node: ast.Ident,
 	global: ^GlobalExpr,
@@ -3025,7 +3116,9 @@ resolve_global_identifier :: proc(
 	symbol: Symbol,
 	ok: bool,
 ) {
-	ast_context.use_locals = false
+	if cached, found := ast_context.global_symbol_memo[global.expr]; found {
+		return cached.symbol, cached.ok
+	}
 
 	symbol, ok = resolve_identifier_expr(
 		ast_context,
@@ -3036,6 +3129,44 @@ resolve_global_identifier :: proc(
 		global.attributes,
 		.Mutable in global.flags,
 	)
+
+	if global_expr_symbol_is_context_free(global.expr, symbol) {
+		if ast_context.global_symbol_memo == nil {
+			ast_context.global_symbol_memo = make(map[^ast.Expr]SymbolResult, ast_context.allocator)
+		}
+		ast_context.global_symbol_memo[global.expr] = SymbolResult{symbol = symbol, ok = ok}
+	}
+	return symbol, ok
+}
+
+// Only declarations whose symbol does not depend on the scope they are referenced from can be shared.
+global_expr_symbol_is_context_free :: proc(expr: ^ast.Expr, symbol: Symbol) -> bool {
+	#partial switch v in expr.derived {
+	case ^ast.Struct_Type:
+		value, is_struct := symbol.value.(SymbolStructValue)
+		return is_struct && struct_poly(value) == nil && len(struct_unexpanded_usings(value)) == 0
+	case ^ast.Union_Type:
+		value, is_union := symbol.value.(SymbolUnionValue)
+		return is_union && value.poly == nil
+	case ^ast.Enum_Type:
+		return true
+	case ^ast.Proc_Lit:
+		return !is_procedure_generic(v.type)
+	}
+	return false
+}
+
+resolve_global_identifier :: proc(
+	ast_context: ^AstContext,
+	node: ast.Ident,
+	global: ^GlobalExpr,
+) -> (
+	symbol: Symbol,
+	ok: bool,
+) {
+	ast_context.use_locals = false
+
+	symbol, ok = resolve_global_expr_symbol(ast_context, node, global)
 
 	if .Mutable in global.flags {
 		symbol.type = .Variable
@@ -3107,7 +3238,7 @@ struct_type_from_identifier :: proc(ast_context: ^AstContext, node: ast.Ident) -
 	if check_node_recursion(&ast_context.recursion_map, ident) {
 		return {}, false
 	}
-	defer delete_key(&ast_context.recursion_map, ident)
+	defer recursion_set_remove(&ast_context.recursion_map, ident)
 
 	//Try to prevent stack overflows and prevent indexing out of bounds.
 	if ast_context.deferred_count >= DeferredDepth {
@@ -3116,7 +3247,7 @@ struct_type_from_identifier :: proc(ast_context: ^AstContext, node: ast.Ident) -
 
 	set_ast_package_scoped(ast_context)
 
-	if local, ok := get_local(ast_context^, node); ok && (ast_context.use_locals || local.local_global) {
+	if local, ok := get_local(ast_context, node); ok && (ast_context.use_locals || local.local_global) {
 		v, ok := local.rhs.derived.(^ast.Struct_Type)
 		return v, ok
 	}
@@ -3495,8 +3626,8 @@ resolve_implicit_selector :: proc(
 				case SymbolEnumValue:
 					return symbol, true
 				case SymbolStructValue:
-					if v.poly != nil {
-						if type, ok := get_field_list_type_at_index(v.poly.list, parameter_index); ok {
+					if poly := struct_poly(v); poly != nil {
+						if type, ok := get_field_list_type_at_index(poly.list, parameter_index); ok {
 							return resolve_type_expression(ast_context, type)
 						}
 					}
@@ -3668,11 +3799,12 @@ resolve_symbol_return :: proc(ast_context: ^AstContext, symbol: Symbol, ok := tr
 	#partial switch &v in symbol.value {
 	case SymbolPackageValue:
 		if pkg, ok := indexer.index.collection.packages[symbol.pkg]; ok {
+			docs := package_docs_get(ast_context, symbol.pkg, pkg)
 			if symbol.doc == "" {
-				symbol.doc = construct_package_docs(pkg.doc, context.temp_allocator)
+				symbol.doc = docs.doc
 			}
 			if symbol.comment == "" {
-				symbol.comment = construct_package_docs(pkg.comment, context.temp_allocator)
+				symbol.comment = docs.comment
 			}
 		}
 		return symbol, true
@@ -3721,14 +3853,18 @@ resolve_symbol_return :: proc(ast_context: ^AstContext, symbol: Symbol, ok := tr
 		}
 		return symbol, ok
 	case SymbolStructValue:
+		poly := struct_poly(v)
+		if poly == nil && len(struct_unexpanded_usings(v)) == 0 && .ObjC not_in symbol.flags {
+			return symbol, ok
+		}
 		b := symbol_struct_value_builder_make(symbol, v, ast_context.allocator)
-		if v.poly != nil {
+		if poly != nil {
 			clear(&b.types)
 			for type in v.types {
 				append(&b.types, clone_expr(type, ast_context.allocator, nil))
 			}
-			b.poly = cast(^ast.Field_List)clone_type(v.poly, ast_context.allocator, nil)
-			resolve_poly_struct(ast_context, &b, v.poly)
+			b.poly = cast(^ast.Field_List)clone_type(poly, ast_context.allocator, nil)
+			resolve_poly_struct(ast_context, &b, poly)
 		}
 
 		//expand the types and names from the using - can't be done while indexing without complicating everything(this also saves memory)
@@ -3799,7 +3935,7 @@ resolve_unresolved_symbol :: proc(ast_context: ^AstContext, symbol: ^Symbol) -> 
 // Resolves the location of the underlying type of the identifier
 resolve_location_type_identifier :: proc(ast_context: ^AstContext, node: ast.Ident) -> (Symbol, bool) {
 	// TODO: Will also likely need to add more cases here as they come up
-	if local, ok := get_local(ast_context^, node); ok {
+	if local, ok := get_local(ast_context, node); ok {
 		#partial switch n in local.rhs.derived {
 		case ^ast.Ident:
 			return resolve_location_identifier(ast_context, n^)
@@ -3835,11 +3971,10 @@ resolve_location_identifier :: proc(ast_context: ^AstContext, node: ast.Ident) -
 
 	spall.trace(#procedure, node.name)
 
-	if local, ok := get_local(ast_context^, node); ok {
+	if local, ok := get_local(ast_context, node); ok {
 		symbol.range = common.get_token_range(local.lhs, ast_context.file.src)
-		uri := common.create_uri(local.lhs.pos.file, ast_context.allocator)
 		symbol.pkg = ast_context.document_package
-		symbol.uri = uri.uri
+		symbol.uri = common.file_uri(local.lhs.pos.file)
 		symbol.flags |= {.Local}
 		return symbol, true
 	}
@@ -3857,9 +3992,8 @@ resolve_location_identifier :: proc(ast_context: ^AstContext, node: ast.Ident) -
 
 	if global, ok := ast_context.globals[node.name]; ok {
 		symbol.range = common.get_token_range(global.name_expr, ast_context.file.src)
-		uri := common.create_uri(global.expr.pos.file, ast_context.allocator)
 		symbol.pkg = ast_context.document_package
-		symbol.uri = uri.uri
+		symbol.uri = common.file_uri(global.expr.pos.file)
 		return symbol, true
 	}
 
@@ -4476,9 +4610,7 @@ get_package_from_node :: proc(node: ast.Node) -> string {
 }
 
 get_package_from_filepath :: proc(file_path: string) -> string {
-	slashed, _ := filepath.replace_separators(file_path, '/', context.temp_allocator)
-	ret := path.dir(slashed, context.temp_allocator)
-	return ret
+	return common.file_package(file_path)
 }
 
 wrap_pointer :: proc(expr: ^ast.Expr, times: int, allocator := context.temp_allocator) -> ^ast.Expr {
@@ -4559,7 +4691,7 @@ make_symbol_procedure_from_ast :: proc(
 		type  = .Function if !type else .Type_Function,
 		pkg   = pkg,
 		name  = name,
-		uri   = common.create_uri(v.pos.file, ast_context.allocator).uri,
+		uri   = common.file_uri(v.pos.file),
 	}
 
 	return_types := make([dynamic]^ast.Field, ast_context.allocator)
@@ -4613,7 +4745,7 @@ make_symbol_array_from_ast :: proc(ast_context: ^AstContext, v: ast.Array_Type, 
 		type  = .Type,
 		pkg   = get_package_from_node(v.node),
 		name  = name.name,
-		uri   = common.create_uri(v.pos.file, ast_context.allocator).uri,
+		uri   = common.file_uri(v.pos.file),
 	}
 
 	if v.len != nil {
@@ -4647,7 +4779,7 @@ make_symbol_dynamic_array_from_ast :: proc(
 		type  = .Type,
 		pkg   = get_package_from_node(v.node),
 		name  = name.name,
-		uri   = common.create_uri(v.pos.file, ast_context.allocator).uri,
+		uri   = common.file_uri(v.pos.file),
 	}
 
 	symbol.value = SymbolDynamicArrayValue {
@@ -4672,7 +4804,7 @@ make_symbol_fixed_cap_dynamic_array_from_ast :: proc(
 		type  = .Type,
 		pkg   = get_package_from_node(v.node),
 		name  = name.name,
-		uri   = common.create_uri(v.pos.file, ast_context.allocator).uri,
+		uri   = common.file_uri(v.pos.file),
 	}
 
 	symbol.value = SymbolDynamicArrayValue {
@@ -4694,7 +4826,7 @@ make_symbol_matrix_from_ast :: proc(ast_context: ^AstContext, v: ast.Matrix_Type
 		type  = .Type,
 		pkg   = get_package_from_node(v.node),
 		name  = name.name,
-		uri   = common.create_uri(v.pos.file, ast_context.allocator).uri,
+		uri   = common.file_uri(v.pos.file),
 	}
 
 	symbol.value = SymbolMatrixValue {
@@ -4717,7 +4849,7 @@ make_symbol_multi_pointer_from_ast :: proc(
 		type  = .Type,
 		pkg   = get_package_from_node(v.node),
 		name  = name.name,
-		uri   = common.create_uri(v.pos.file, ast_context.allocator).uri,
+		uri   = common.file_uri(v.pos.file),
 	}
 
 	symbol.value = SymbolMultiPointerValue {
@@ -4733,7 +4865,7 @@ make_symbol_map_from_ast :: proc(ast_context: ^AstContext, v: ast.Map_Type, name
 		type  = .Type,
 		pkg   = get_package_from_node(v.node),
 		name  = name.name,
-		uri   = common.create_uri(v.pos.file, ast_context.allocator).uri,
+		uri   = common.file_uri(v.pos.file),
 	}
 
 	symbol.value = SymbolMapValue {
@@ -4797,7 +4929,7 @@ make_symbol_union_from_ast :: proc(
 		type  = .Union,
 		pkg   = get_package_from_node(v.node),
 		name  = name,
-		uri   = common.create_uri(v.pos.file, ast_context.allocator).uri,
+		uri   = common.file_uri(v.pos.file),
 	}
 
 	if inlined {
@@ -4845,7 +4977,7 @@ make_symbol_enum_from_ast :: proc(
 		type  = .Enum,
 		name  = name,
 		pkg   = get_package_from_node(v.node),
-		uri   = common.create_uri(v.pos.file, ast_context.allocator).uri,
+		uri   = common.file_uri(v.pos.file),
 	}
 
 	if inlined {
@@ -4919,7 +5051,7 @@ make_symbol_bitset_from_ast :: proc(
 		type  = .Enum,
 		name  = ident.name,
 		pkg   = get_package_from_node(v.node),
-		uri   = common.create_uri(v.pos.file, ast_context.allocator).uri,
+		uri   = common.file_uri(v.pos.file),
 	}
 
 	if inlined {
@@ -4948,7 +5080,7 @@ make_symbol_struct_from_ast :: proc(
 		type  = .Struct,
 		pkg   = get_package_from_node(v.node),
 		name  = name,
-		uri   = common.create_uri(v.pos.file, ast_context.allocator).uri,
+		uri   = common.file_uri(v.pos.file),
 	}
 
 	if inlined {
@@ -4973,7 +5105,7 @@ make_symbol_bit_field_from_ast :: proc(
 		type  = .Struct,
 		pkg   = get_package_from_node(v.node),
 		name  = name,
-		uri   = common.create_uri(v.pos.file, ast_context.allocator).uri,
+		uri   = common.file_uri(v.pos.file),
 	}
 
 	if inlined {
@@ -5012,8 +5144,9 @@ make_symbol_bit_field_from_ast :: proc(
 	return symbol
 }
 
-get_globals :: proc(file: ast.File, ast_context: ^AstContext) {
-	exprs := collect_globals(file)
+get_globals :: proc(file: ast.File, ast_context: ^AstContext, include_comments := true) {
+	ast_context.when_expr_map_ready = false
+	exprs := collect_globals(file, include_comments)
 
 	for expr in exprs {
 		ast_context.globals[expr.name] = expr

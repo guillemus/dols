@@ -26,6 +26,15 @@ CompletionResult :: struct {
 	score:           f32,
 }
 
+CompletionOrder :: struct {
+	score: f32,
+	name:  string,
+	index: int,
+}
+
+IDENTIFIER_COMPLETION_LIMIT :: 100
+AUTO_IMPORT_LIMIT :: 100
+
 Completion_Type :: enum {
 	Implicit,
 	Selector,
@@ -295,24 +304,27 @@ convert_completion_results :: proc(
 		score_completion_item(&result, ast_context.current_package)
 	}
 
-	slice.sort_by(results, proc(i, j: CompletionResult) -> bool {
+	order := make([]CompletionOrder, len(results), context.temp_allocator)
+	for result, i in results {
+		order[i] = CompletionOrder{score = result.score, name = result.symbol.name, index = i}
+	}
+	slice.sort_by(order, proc(i, j: CompletionOrder) -> bool {
 		if j.score != i.score {
 			return j.score < i.score
 		}
-		return j.symbol.name > i.symbol.name
+		return j.name > i.name
 	})
 
-	top_results := results
+	top_count := len(order)
 	// Just to keep consistency to what it was before these changes
 	if completion_type == .Identifier {
-		//hard code for now
-		top_results = results[0:(min(100, len(results)))]
+		top_count = min(IDENTIFIER_COMPLETION_LIMIT, len(order))
 	}
 
-	items := make([dynamic]CompletionItem, 0, len(top_results), allocator = context.temp_allocator)
+	items := make([dynamic]CompletionItem, 0, top_count, allocator = context.temp_allocator)
 
-	for result, i in top_results {
-		result := result
+	for order_entry, i in order[:top_count] {
+		result := &results[order_entry.index]
 		if item, ok := result.completion_item.?; ok {
 			if config.enable_label_details {
 				item.labelDetails = CompletionItemLabelDetails {
@@ -1045,7 +1057,9 @@ get_indexed_objc_method :: proc(expr: ^ast.Expr) -> (symbol: Symbol, found: bool
 	base, base_ok := selector.expr.derived.(^ast.Ident)
 	if !base_ok do return
 	if pkg, ok := indexer.index.collection.packages[base.name]; ok {
-		return pkg.symbols[selector.field.name]
+		if symbol_ptr, found := pkg.symbols[selector.field.name]; found {
+			return symbol_ptr^, true
+		}
 	}
 	return
 }
@@ -1241,7 +1255,7 @@ get_selector_completion :: proc(
 
 	case SymbolStructValue:
 		is_incomplete = false
-		is_objc_value := .ObjC in selector.flags || len(v.objc_ivars) > 0
+		is_objc_value := .ObjC in selector.flags || len(struct_objc_ivars(v)) > 0
 
 		// The same Objective-C type can be reached through several using paths.
 		// Resolve each type's methods only through its nearest path.
@@ -1812,9 +1826,11 @@ get_implicit_completion :: proc(
 					append_enum_completion_items(v, ast_context, position_context, results)
 					return is_incomplete
 				case SymbolStructValue:
-					if type, ok := get_field_list_type_at_index(v.poly.list, parameter_index); ok {
-						if enum_value, unwrapped_super_enum, ok := unwrap_enum(ast_context, type); ok {
-							append_enum_completion_items(enum_value, ast_context, position_context, results, unwrapped_super_enum)
+					if poly := struct_poly(v); poly != nil {
+						if type, ok := get_field_list_type_at_index(poly.list, parameter_index); ok {
+							if enum_value, unwrapped_super_enum, ok := unwrap_enum(ast_context, type); ok {
+								append_enum_completion_items(enum_value, ast_context, position_context, results, unwrapped_super_enum)
+							}
 						}
 					}
 					return is_incomplete
@@ -1904,8 +1920,11 @@ add_implicit_selector_remove_edit :: proc(
 	valid_names: []string,
 ) {
 	get_name :: proc(full_name: string) -> string {
-		split_name := strings.split(full_name, ".", context.temp_allocator)
-		return split_name[len(split_name) - 1]
+		dot_index := strings.last_index_byte(full_name, '.')
+		if dot_index < 0 {
+			return full_name
+		}
+		return full_name[dot_index + 1:]
 	}
 
 	enum_variant_name := get_name(name)
@@ -1956,6 +1975,21 @@ create_implicit_selector_remove_edit :: proc(position_context: ^DocumentPosition
 	return nil, false
 }
 
+identifier_lookup_name :: proc(position_context: ^DocumentPositionContext) -> string {
+	if position_context.identifier == nil {
+		return ""
+	}
+	if ident, ok := position_context.identifier.derived.(^ast.Ident); ok {
+		return ident.name
+	}
+	if poly, ok := position_context.identifier.derived.(^ast.Poly_Type); ok && poly.specialization != nil {
+		if ident, ok := poly.specialization.derived.(^ast.Ident); ok {
+			return ident.name
+		}
+	}
+	return ""
+}
+
 get_identifier_completion :: proc(
 	ast_context: ^AstContext,
 	position_context: ^DocumentPositionContext,
@@ -1964,7 +1998,6 @@ get_identifier_completion :: proc(
 ) -> bool {
 	spall.trace(#procedure, ast_context.fullpath)
 
-	lookup_name := ""
 	is_incomplete := true
 
 	if position_context.value_decl != nil {
@@ -1989,17 +2022,7 @@ get_identifier_completion :: proc(
 		}
 	}
 
-	if position_context.identifier != nil {
-		if ident, ok := position_context.identifier.derived.(^ast.Ident); ok {
-			lookup_name = ident.name
-		} else if poly, ok := position_context.identifier.derived.(^ast.Poly_Type); ok {
-			if poly.specialization != nil {
-				if ident, ok := poly.specialization.derived.(^ast.Ident); ok {
-					lookup_name = ident.name
-				}
-			}
-		}
-	}
+	lookup_name := identifier_lookup_name(position_context)
 
 	pkgs := make([dynamic]string, context.temp_allocator)
 
@@ -2012,19 +2035,21 @@ get_identifier_completion :: proc(
 	append(&pkgs, ast_context.document_package)
 	append(&pkgs, "$builtin")
 
-	if fuzzy_results, ok := fuzzy_search(lookup_name, pkgs[:], ast_context.fullpath); ok {
-		for r in fuzzy_results {
-			r := r
-			resolve_unresolved_symbol(ast_context, &r.symbol)
-			uri, _ := common.parse_uri(r.symbol.uri, context.temp_allocator)
-			if uri.path != ast_context.fullpath {
-				append(results, CompletionResult{score = r.score, symbol = r.symbol})
-			}
-		}
-	}
-
 	matcher := common.make_fuzzy_matcher(lookup_name)
 
+	if fuzzy_results, ok := memory_index_fuzzy_search(
+		&indexer.index,
+		lookup_name,
+		pkgs[:],
+		ast_context.fullpath,
+		limit = IDENTIFIER_COMPLETION_LIMIT,
+		exclude_current_file = true,
+	); ok {
+		for i in 0 ..< len(fuzzy_results) {
+			resolve_unresolved_symbol(ast_context, &fuzzy_results[i].symbol)
+			append(results, CompletionResult{score = fuzzy_results[i].score, symbol = fuzzy_results[i].symbol})
+		}
+	}
 
 	if position_context.call != nil {
 		if call, ok := position_context.call.derived.(^ast.Call_Expr); ok {
@@ -2053,27 +2078,30 @@ get_identifier_completion :: proc(
 		}
 	}
 
-	global: for k, v in ast_context.globals {
-		if position_context.global_lhs_stmt {
-			break
-		}
-
-		//combined is sorted and should do binary search instead.
+	if !position_context.global_lhs_stmt && len(ast_context.globals) > 0 {
+		result_names := make(map[string]struct{}, len(results), context.temp_allocator)
 		for result in results {
-			if result.symbol.name == k {
-				continue global
-			}
+			result_names[result.symbol.name] = {}
 		}
 
-		reset_ast_context(ast_context)
+		for k, v in ast_context.globals {
+			if k in result_names {
+				continue
+			}
 
-		ast_context.current_package = ast_context.document_package
+			score, ok := common.fuzzy_match(matcher, k)
+			if ok != 1 {
+				continue
+			}
 
-		ident := new_type(ast.Ident, v.expr.pos, v.expr.end, context.temp_allocator)
-		ident.name = k
+			reset_ast_context(ast_context)
 
-		if symbol, ok := resolve_type_identifier(ast_context, ident^); ok {
-			if score, ok := common.fuzzy_match(matcher, ident.name); ok == 1 {
+			ast_context.current_package = ast_context.document_package
+
+			ident := new_type(ast.Ident, v.expr.pos, v.expr.end, context.temp_allocator)
+			ident.name = k
+
+			if symbol, ok := resolve_type_identifier(ast_context, ident^); ok {
 				symbol.type_name = symbol.name
 				symbol.type_pkg = symbol.pkg
 				symbol.name = clean_ident(ident.name)
@@ -2082,31 +2110,32 @@ get_identifier_completion :: proc(
 		}
 	}
 
-	#reverse for local in ast_context.locals {
-		for k, v in local {
-			if position_context.global_lhs_stmt {
-				break
-			}
+	for k in ast_context.locals.heads {
+		if position_context.global_lhs_stmt {
+			break
+		}
 
-			local_offset := get_local_offset(ast_context, position_context.position, k)
+		score, ok := common.fuzzy_match(matcher, k)
+		if ok != 1 {
+			continue
+		}
 
-			if local_offset == -1 {
-				continue
-			}
+		local_offset := get_local_offset(ast_context, position_context.position, k)
 
-			reset_ast_context(ast_context)
+		if local_offset == -1 {
+			continue
+		}
 
-			ast_context.current_package = ast_context.document_package
+		reset_ast_context(ast_context)
 
-			ident := new_type(ast.Ident, {offset = local_offset}, {offset = local_offset}, context.temp_allocator)
-			ident.name = k
+		ast_context.current_package = ast_context.document_package
 
-			if symbol, ok := resolve_type_identifier(ast_context, ident^); ok {
-				if score, ok := common.fuzzy_match(matcher, ident.name); ok == 1 {
-					construct_ident_symbol_info(&symbol, clean_ident(ident.name), ast_context.document_package)
-					append(results, CompletionResult{score = score * 1.7, symbol = symbol})
-				}
-			}
+		ident := new_type(ast.Ident, {offset = local_offset}, {offset = local_offset}, context.temp_allocator)
+		ident.name = k
+
+		if symbol, ok := resolve_type_identifier(ast_context, ident^); ok {
+			construct_ident_symbol_info(&symbol, clean_ident(ident.name), ast_context.document_package)
+			append(results, CompletionResult{score = score * 1.7, symbol = symbol})
 		}
 	}
 
@@ -2296,7 +2325,7 @@ get_qualified_union_case_name :: proc(
 	case SymbolUnionValue:
 		write_poly_names(&sb, v.poly_names)
 	case SymbolStructValue:
-		write_poly_names(&sb, v.poly_names)
+		write_poly_names(&sb, struct_poly_names(v))
 	}
 
 	return strings.to_string(sb)
@@ -2443,64 +2472,99 @@ append_non_imported_packages :: proc(
 		return
 	}
 
-	i := len(items)
+	lookup_name := identifier_lookup_name(position_context)
+	matcher := common.make_fuzzy_matcher(lookup_name)
+
+	NonImportedPackage :: struct {
+		score:      f32,
+		collection: string,
+		pkg:        string,
+	}
+	candidates := make([dynamic]NonImportedPackage, context.temp_allocator)
 	for collection, pkgs in build_cache.pkg_aliases {
 		for pkg in pkgs {
-			fullpath := path.join({config.collections[collection], pkg})
-			found := false
-
-			for doc_pkg in ast_context.imports {
-				if fullpath == doc_pkg.name {
-					found = true
-				}
-			}
-
-			if !found {
-				pkg_decl := ast_context.file.pkg_decl
-
-				import_edit : TextEdit
-
-				if config.enable_add_import_to_bottom {
-					most_bottom_line, is_import := find_most_bottom_line_number(ast_context)
-
-					import_edit = TextEdit {
-						range = {
-							start = {line = most_bottom_line, character = 0},
-							end = {line = most_bottom_line, character = 0},
-						},
-						newText = is_import ? fmt.tprintf("import \"%v:%v\"\n", collection, pkg) : fmt.tprintf("\nimport \"%v:%v\"", collection, pkg),
-					}
-				} else {
-					import_edit = TextEdit {
-						range = {
-							start = {line = pkg_decl.end.line + 1, character = 0},
-							end = {line = pkg_decl.end.line + 1, character = 0},
-						},
-						newText = fmt.tprintf("import \"%v:%v\"\n", collection, pkg),
-					}
-				}
-
-				additionalTextEdits := make([]TextEdit, 1, context.temp_allocator)
-				additionalTextEdits[0] = import_edit
-
-				item := CompletionItem {
-					label = pkg,
-					kind = .Module,
-					documentation = MarkupContent {
-						kind = "markdown",
-						value = fmt.tprintf("```odin\n%v\n```", import_edit.newText),
-					},
-					insertText = path.base(pkg),
-					additionalTextEdits = additionalTextEdits,
-					insertTextFormat = .PlainText,
-					InsertTextMode = .adjustIndentation,
-					sortText = fmt.tprintf("%05d", i),
-				}
-
-				append(items, item)
-				i += 1
+			if score, ok := common.fuzzy_match(matcher, pkg); ok == 1 {
+				append(&candidates, NonImportedPackage{score = score, collection = collection, pkg = pkg})
 			}
 		}
+	}
+	slice.sort_by(candidates[:], proc(i, j: NonImportedPackage) -> bool {
+		if j.score != i.score {
+			return j.score < i.score
+		}
+		return j.pkg > i.pkg
+	})
+
+	if len(candidates) == 0 {
+		return
+	}
+
+	pkg_decl := ast_context.file.pkg_decl
+	import_line := pkg_decl.end.line + 1
+	import_line_is_import := false
+	if config.enable_add_import_to_bottom {
+		import_line, import_line_is_import = find_most_bottom_line_number(ast_context)
+	}
+
+	i := len(items)
+	added := 0
+	for candidate in candidates {
+		if added == AUTO_IMPORT_LIMIT {
+			break
+		}
+
+		fullpath := path.join({config.collections[candidate.collection], candidate.pkg})
+		found := false
+
+		for doc_pkg in ast_context.imports {
+			if fullpath == doc_pkg.name {
+				found = true
+			}
+		}
+
+		if found {
+			continue
+		}
+
+		import_edit: TextEdit
+		if config.enable_add_import_to_bottom {
+			import_edit = TextEdit {
+				range = {
+					start = {line = import_line, character = 0},
+					end = {line = import_line, character = 0},
+				},
+				newText = import_line_is_import ? fmt.tprintf("import \"%v:%v\"\n", candidate.collection, candidate.pkg) : fmt.tprintf("\nimport \"%v:%v\"", candidate.collection, candidate.pkg),
+			}
+		} else {
+			import_edit = TextEdit {
+				range = {
+					start = {line = import_line, character = 0},
+					end = {line = import_line, character = 0},
+				},
+				newText = fmt.tprintf("import \"%v:%v\"\n", candidate.collection, candidate.pkg),
+			}
+		}
+
+		additionalTextEdits := make([]TextEdit, 1, context.temp_allocator)
+		additionalTextEdits[0] = import_edit
+
+		item := CompletionItem {
+			label = candidate.pkg,
+			kind = .Module,
+			documentation = MarkupContent {
+				kind = "markdown",
+				value = fmt.tprintf("```odin\n%v\n```", import_edit.newText),
+			},
+			insertText = path.base(candidate.pkg),
+			additionalTextEdits = additionalTextEdits,
+			insertTextFormat = .PlainText,
+			InsertTextMode = .adjustIndentation,
+			sortText = fmt.tprintf("%05d", i),
+		}
+
+		append(items, item)
+		i += 1
+		added += 1
 	}
 }
 
@@ -2532,8 +2596,14 @@ create_enum_completion_item :: proc(
 
 	name := value.names[index]
 	label := strings.concatenate({".", name}, context.temp_allocator) if dot_before_label else name
-	doc := get_comment(value.docs[index], context.temp_allocator)
-	comment := get_comment(value.comments[index], context.temp_allocator)
+	doc := ""
+	if index < len(value.docs) {
+		doc = get_comment(value.docs[index], context.temp_allocator)
+	}
+	comment := ""
+	if index < len(value.comments) {
+		comment = get_comment(value.comments[index], context.temp_allocator)
+	}
 	documentation := build_markup_content(
 		get_enum_field_signature(value, index, !unwrapped_super_enum),
 		construct_docs(doc, comment),

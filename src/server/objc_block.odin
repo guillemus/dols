@@ -60,10 +60,11 @@ get_objc_block_proc_type_from_symbol :: proc(symbol: Symbol) -> (^ast.Proc_Type,
 		return nil, false
 	}
 	value, value_ok := symbol.value.(SymbolStructValue)
-	if !value_ok || len(value.args) == 0 {
+	value_args := struct_args(value)
+	if !value_ok || len(value_args) == 0 {
 		return nil, false
 	}
-	proc_type, proc_type_ok := value.args[0].derived.(^ast.Proc_Type)
+	proc_type, proc_type_ok := value_args[0].derived.(^ast.Proc_Type)
 	return proc_type, proc_type_ok
 }
 
@@ -166,7 +167,7 @@ get_objc_block_capture_name :: proc(expr: ^ast.Expr, fallback_index: int) -> str
 
 get_objc_block_capture_type :: proc(ast_context: ^AstContext, expr: ^ast.Expr) -> string {
 	if ident, ok := expr.derived.(^ast.Ident); ok {
-		if local, ok := get_local(ast_context^, ident^); ok {
+		if local, ok := get_local(ast_context, ident^); ok {
 			type_expr := local.type_expr
 			if type_expr == nil {
 				type_expr = local.rhs
