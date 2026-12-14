@@ -119,15 +119,15 @@ token_pos_to_position :: proc(pos: tokenizer.Pos, document_text: string) -> (pos
 
 	pos_offset := min(len(document_text) - 1, pos.offset)
 	offset := go_backwards_to_endline(pos_offset, transmute([]u8)document_text)
-	
+
 	if offset < 0 {
 		offset = 0
 		log.errorf("Failed to find offset in token_pos_to_position: %v", pos)
 	}
 
 	return {
-		line      = pos.line-1,
-		character = get_character_offset_u8_to_u16(pos.column-1, transmute([]u8)document_text[offset:]),
+		line = pos.line - 1,
+		character = get_character_offset_u8_to_u16(pos.column - 1, transmute([]u8)document_text[offset:]),
 	}
 }
 
@@ -147,7 +147,7 @@ get_last_column :: proc(line: int, document_text: []u8) -> (int, bool) {
 	index := 1
 	last := document_text[0]
 
-	if !get_index_at_line(&index, &line_count, &last,  document_text[:], line) {
+	if !get_index_at_line(&index, &line_count, &last, document_text[:], line) {
 		return {}, false
 	}
 

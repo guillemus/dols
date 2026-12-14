@@ -333,11 +333,7 @@ main :: proc() {
 
 	buffer := TestReadBuffer {
 		data = transmute([]byte)strings.join(
-			 {
-				make_request(initialize_request),
-				make_request(shutdown_request),
-				make_request(exit_notification),
-			},
+			{make_request(initialize_request), make_request(shutdown_request), make_request(exit_notification)},
 			"",
 			context.allocator,
 		),

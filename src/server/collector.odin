@@ -1,7 +1,7 @@
 package server
 
-import "core:hash"
 import "base:runtime"
+import "core:hash"
 import "core:mem"
 import "core:mem/virtual"
 import "core:odin/ast"
@@ -83,7 +83,11 @@ INDEXED_FILE_ARENA_BLOCK_SIZE :: 64 * mem.Kilobyte
 
 // Clone context for the persistent objc data, which is not owned by any file.
 collection_persistent_clone :: proc(collection: ^SymbolCollection) -> Clone_Context {
-	return Clone_Context{allocator = collection.allocator, persistent = collection.allocator, unique_strings = &collection.unique_strings}
+	return Clone_Context {
+		allocator = collection.allocator,
+		persistent = collection.allocator,
+		unique_strings = &collection.unique_strings,
+	}
 }
 
 get_index_unique_string :: proc(collection: ^SymbolCollection, s: string) -> string {
@@ -433,15 +437,15 @@ collect_struct_fields :: proc(
 		}
 	}
 	return SymbolStructValue {
-		names       = clone_slice(value.names, collection),
-		ranges      = clone_slice(value.ranges, collection),
-		types       = clone_slice(value.types, collection),
-		usings      = clone_slice(value.usings, collection),
+		names = clone_slice(value.names, collection),
+		ranges = clone_slice(value.ranges, collection),
+		types = clone_slice(value.types, collection),
+		usings = clone_slice(value.usings, collection),
 		from_usings = clone_slice(value.from_usings, collection),
-		docs        = clone_non_nil_slice(value.docs, collection),
-		comments    = clone_non_nil_slice(value.comments, collection),
-		extra       = extra,
-		tags        = value.tags,
+		docs = clone_non_nil_slice(value.docs, collection),
+		comments = clone_non_nil_slice(value.comments, collection),
+		extra = extra,
+		tags = value.tags,
 	}
 }
 
@@ -768,7 +772,7 @@ get_or_create_package :: proc(collection: ^SymbolCollection, pkg_name: string) -
 /*
 	Collects a fake method from an alias if references a proc.
 */
-collect_alias_method :: proc(collection: ^SymbolCollection, symbol: ^Symbol, visited: ^map[^Symbol]struct {}) {
+collect_alias_method :: proc(collection: ^SymbolCollection, symbol: ^Symbol, visited: ^map[^Symbol]struct{}) {
 
 	pkg := &collection.packages[symbol.pkg]
 	value := symbol.value.(SymbolGenericValue)
@@ -792,7 +796,7 @@ collect_alias_method :: proc(collection: ^SymbolCollection, symbol: ^Symbol, vis
 
 	alias_symbol := resolved^
 	alias_symbol.name = symbol.name
-	alias_symbol.pkg  = symbol.pkg
+	alias_symbol.pkg = symbol.pkg
 
 	#partial switch _ in resolved.value {
 	case SymbolProcedureValue:
@@ -1014,10 +1018,10 @@ collect_objc :: proc(
 				append(
 					&objc_struct.functions,
 					ObjcFunction {
-						logical_name = get_index_unique_string(collection, objc_name),
+						logical_name  = get_index_unique_string(collection, objc_name),
 						physical_name = symbol.name,
 						// Cache the method's own file so inherited definitions do not use the receiver's file.
-						fullpath = common.uri_to_path(symbol.uri, collection.allocator),
+						fullpath      = common.uri_to_path(symbol.uri, collection.allocator),
 					},
 				)
 			}
@@ -1094,7 +1098,12 @@ collect_value_expr :: proc(
 	// overload resolution needs a second AST copy.
 	if expr.type_expr == nil && .Variable not_in expr.flags {
 		#partial switch _ in value {
-		case SymbolStructValue, SymbolEnumValue, SymbolUnionValue, SymbolBitSetValue, SymbolBitFieldValue, SymbolMapValue:
+		case SymbolStructValue,
+		     SymbolEnumValue,
+		     SymbolUnionValue,
+		     SymbolBitSetValue,
+		     SymbolBitFieldValue,
+		     SymbolMapValue:
 			return nil
 		}
 	}
@@ -1134,7 +1143,12 @@ value_expr_from_value :: proc(collection: ^SymbolCollection, col_expr: ^ast.Expr
 		}
 	case SymbolUnionValue:
 		if union_type, ok := col_expr.derived.(^ast.Union_Type); ok {
-			res := new_type(ast.Union_Type, index_pos(collection, union_type.pos), index_pos(collection, union_type.end), alloc)
+			res := new_type(
+				ast.Union_Type,
+				index_pos(collection, union_type.pos),
+				index_pos(collection, union_type.end),
+				alloc,
+			)
 			res.variants = v.types
 			res.poly_params = v.poly
 			res.align = v.align
@@ -1144,14 +1158,24 @@ value_expr_from_value :: proc(collection: ^SymbolCollection, col_expr: ^ast.Expr
 		}
 	case SymbolBitSetValue:
 		if bit_set_type, ok := col_expr.derived.(^ast.Bit_Set_Type); ok {
-			res := new_type(ast.Bit_Set_Type, index_pos(collection, bit_set_type.pos), index_pos(collection, bit_set_type.end), alloc)
+			res := new_type(
+				ast.Bit_Set_Type,
+				index_pos(collection, bit_set_type.pos),
+				index_pos(collection, bit_set_type.end),
+				alloc,
+			)
 			res.elem = v.expr
 			res.underlying = v.underlying
 			return cast(^ast.Expr)res
 		}
 	case SymbolMapValue:
 		if map_type, ok := col_expr.derived.(^ast.Map_Type); ok {
-			res := new_type(ast.Map_Type, index_pos(collection, map_type.pos), index_pos(collection, map_type.end), alloc)
+			res := new_type(
+				ast.Map_Type,
+				index_pos(collection, map_type.pos),
+				index_pos(collection, map_type.end),
+				alloc,
+			)
 			res.key = v.key
 			res.value = v.value
 			return cast(^ast.Expr)res
@@ -1166,7 +1190,11 @@ value_expr_from_value :: proc(collection: ^SymbolCollection, col_expr: ^ast.Expr
 	return nil
 }
 
-value_expr_struct :: proc(collection: ^SymbolCollection, source: ^ast.Struct_Type, v: SymbolStructValue) -> ^ast.Struct_Type {
+value_expr_struct :: proc(
+	collection: ^SymbolCollection,
+	source: ^ast.Struct_Type,
+	v: SymbolStructValue,
+) -> ^ast.Struct_Type {
 	alloc := collection.clone.allocator
 	fields := make([dynamic]^ast.Field, 0, len(v.names), context.temp_allocator)
 	for name, i in v.names {
@@ -1215,7 +1243,12 @@ value_expr_enum :: proc(collection: ^SymbolCollection, source: ^ast.Enum_Type, v
 		ident := new_type(ast.Ident, index_pos(collection, source.pos), index_pos(collection, source.end), alloc)
 		ident.name = name
 		if i < len(v.values) && v.values[i] != nil {
-			member := new_type(ast.Field_Value, index_pos(collection, source.pos), index_pos(collection, source.end), alloc)
+			member := new_type(
+				ast.Field_Value,
+				index_pos(collection, source.pos),
+				index_pos(collection, source.end),
+				alloc,
+			)
 			member.field = cast(^ast.Expr)ident
 			member.value = v.values[i]
 			append(&members, member)
@@ -1355,7 +1388,9 @@ collect_symbols :: proc(collection: ^SymbolCollection, file: ast.File, uri: stri
 			token = v^
 			token_type = .Function
 			group := clone_in(col_expr, &collection.clone)
-			symbol.value = SymbolProcedureGroupValue{group = group}
+			symbol.value = SymbolProcedureGroupValue {
+				group = group,
+			}
 			if _, is_objc := get_attribute_objc_name(expr.attributes, expr.name); is_objc {
 				symbol.flags |= {.ObjC}
 				if get_attribute_objc_is_class_method(expr.attributes) {
@@ -1556,7 +1591,7 @@ collect_fake_methods :: proc(collection: ^SymbolCollection, exprs: []GlobalExpr,
 		case SymbolProcedureGroupValue:
 			collect_proc_group_method(collection, symbol^, symbol)
 		case SymbolGenericValue:
-			visited := make(map[^Symbol]struct {}, context.temp_allocator)
+			visited := make(map[^Symbol]struct{}, context.temp_allocator)
 			collect_alias_method(collection, symbol, &visited)
 		}
 	}

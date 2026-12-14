@@ -415,13 +415,33 @@ reference_tasks_add :: proc(
 
 		chosen += 1
 		if chosen == REFERENCE_CHUNK_DECLS {
-			reference_tasks_append(tasks, document, needed_decls, first, i + 1, symbol, resolve_flag, target_name, include_declaration)
+			reference_tasks_append(
+				tasks,
+				document,
+				needed_decls,
+				first,
+				i + 1,
+				symbol,
+				resolve_flag,
+				target_name,
+				include_declaration,
+			)
 			first = i + 1
 			chosen = 0
 		}
 	}
 	if chosen > 0 {
-		reference_tasks_append(tasks, document, needed_decls, first, decl_count, symbol, resolve_flag, target_name, include_declaration)
+		reference_tasks_append(
+			tasks,
+			document,
+			needed_decls,
+			first,
+			decl_count,
+			symbol,
+			resolve_flag,
+			target_name,
+			include_declaration,
+		)
 	}
 }
 
@@ -508,7 +528,15 @@ resolve_references :: proc(
 			continue
 		}
 		needed_decls := references_decls_needed(&open_document.ast, target_name, -1)
-		reference_tasks_add(&reference_tasks, open_document, needed_decls, symbol, resolve_flag, target_name, include_declaration)
+		reference_tasks_add(
+			&reference_tasks,
+			open_document,
+			needed_decls,
+			symbol,
+			resolve_flag,
+			target_name,
+			include_declaration,
+		)
 	}
 
 	candidates := make([dynamic]^Workspace_File, context.temp_allocator)
@@ -525,7 +553,15 @@ resolve_references :: proc(
 			continue
 		}
 		needed_decls := workspace_document_decls_needed(entry, target_name)
-		reference_tasks_add(&reference_tasks, &entry.document, needed_decls, symbol, resolve_flag, target_name, include_declaration)
+		reference_tasks_add(
+			&reference_tasks,
+			&entry.document,
+			needed_decls,
+			symbol,
+			resolve_flag,
+			target_name,
+			include_declaration,
+		)
 	}
 
 	pool_tasks := make([dynamic]^Pool_Task, 0, len(reference_tasks), context.temp_allocator)

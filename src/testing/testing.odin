@@ -659,7 +659,9 @@ expect_definition_locations :: proc(t: ^testing.T, src: ^Source, expect_location
 	}
 
 	extra_expected, extra_locations, all_good := compare_expected_slice_set(
-		locations, expect_locations, equals = proc (a, e: common.Location) -> bool {
+		locations,
+		expect_locations,
+		equals = proc(a, e: common.Location) -> bool {
 			if e.uri != "" {
 				if a.range == e.range && a.uri == e.uri {
 					return true
@@ -668,7 +670,8 @@ expect_definition_locations :: proc(t: ^testing.T, src: ^Source, expect_location
 				return true
 			}
 			return false
-	})
+		},
+	)
 	if all_good do return
 
 	sb := strings.builder_make()
@@ -676,24 +679,22 @@ expect_definition_locations :: proc(t: ^testing.T, src: ^Source, expect_location
 	if len(extra_expected) > 0 {
 		strings.write_rune(&sb, '\n')
 		strings.write_int(&sb, len(extra_expected))
-		strings.write_string(&sb,  " Definition(s) expected but not reported:\n")
+		strings.write_string(&sb, " Definition(s) expected but not reported:\n")
 		for i in extra_expected {
 			loc := expect_locations[i]
 			if loc.uri == "" {
 				loc.uri = "test/main.odin"
 			}
-			strings.write_string(&sb,
-				source_location_display(src^, loc, before=ANSI_RED_BG))
+			strings.write_string(&sb, source_location_display(src^, loc, before = ANSI_RED_BG))
 		}
 	}
 
 	if len(extra_locations) > 0 {
 		strings.write_rune(&sb, '\n')
 		strings.write_int(&sb, len(extra_locations))
-		strings.write_string(&sb,  " Definition(s) reported but not expected:\n")
+		strings.write_string(&sb, " Definition(s) reported but not expected:\n")
 		for i in extra_locations {
-			strings.write_string(&sb,
-				source_location_display(src^, locations[i], before=ANSI_GREEN_BG))
+			strings.write_string(&sb, source_location_display(src^, locations[i], before = ANSI_GREEN_BG))
 		}
 	}
 
@@ -715,7 +716,9 @@ expect_type_definition_locations :: proc(t: ^testing.T, src: ^Source, expect_loc
 	}
 
 	extra_expected, extra_locations, all_good := compare_expected_slice_set(
-		locations, expect_locations, equals = proc (a, e: common.Location) -> bool {
+		locations,
+		expect_locations,
+		equals = proc(a, e: common.Location) -> bool {
 			if e.uri != "" {
 				if a.range == e.range && a.uri == e.uri {
 					return true
@@ -724,7 +727,8 @@ expect_type_definition_locations :: proc(t: ^testing.T, src: ^Source, expect_loc
 				return true
 			}
 			return false
-	})
+		},
+	)
 	if all_good do return
 
 	sb := strings.builder_make()
@@ -732,24 +736,22 @@ expect_type_definition_locations :: proc(t: ^testing.T, src: ^Source, expect_loc
 	if len(extra_expected) > 0 {
 		strings.write_rune(&sb, '\n')
 		strings.write_int(&sb, len(extra_expected))
-		strings.write_string(&sb,  " Type definition(s) expected but not reported:\n")
+		strings.write_string(&sb, " Type definition(s) expected but not reported:\n")
 		for i in extra_expected {
 			loc := expect_locations[i]
 			if loc.uri == "" {
 				loc.uri = "test/main.odin"
 			}
-			strings.write_string(&sb,
-				source_location_display(src^, loc, before=ANSI_RED_BG))
+			strings.write_string(&sb, source_location_display(src^, loc, before = ANSI_RED_BG))
 		}
 	}
 
 	if len(extra_locations) > 0 {
 		strings.write_rune(&sb, '\n')
 		strings.write_int(&sb, len(extra_locations))
-		strings.write_string(&sb,  " Type definition(s) reported but not expected:\n")
+		strings.write_string(&sb, " Type definition(s) reported but not expected:\n")
 		for i in extra_locations {
-			strings.write_string(&sb,
-				source_location_display(src^, locations[i], before=ANSI_GREEN_BG))
+			strings.write_string(&sb, source_location_display(src^, locations[i], before = ANSI_GREEN_BG))
 		}
 	}
 
@@ -775,8 +777,11 @@ expect_reference_locations :: proc(
 		return
 	}
 
-	extra_expected, extra_locations, all_good := compare_expected_slice_set(locations, expect_locations,
-	                                                                        equals = proc (a, b: common.Location) -> bool {return a.range == b.range})
+	extra_expected, extra_locations, all_good := compare_expected_slice_set(
+		locations,
+		expect_locations,
+		equals = proc(a, b: common.Location) -> bool {return a.range == b.range},
+	)
 	if all_good do return
 
 	sb := strings.builder_make()
@@ -784,24 +789,22 @@ expect_reference_locations :: proc(
 	if len(extra_expected) > 0 {
 		strings.write_rune(&sb, '\n')
 		strings.write_int(&sb, len(extra_expected))
-		strings.write_string(&sb,  " Reference(s) expected but not reported:\n")
+		strings.write_string(&sb, " Reference(s) expected but not reported:\n")
 		for i in extra_expected {
 			loc := expect_locations[i]
 			if loc.uri == "" {
 				loc.uri = "test/main.odin"
 			}
-			strings.write_string(&sb,
-				source_location_display(src^, loc, before=ANSI_RED_BG))
+			strings.write_string(&sb, source_location_display(src^, loc, before = ANSI_RED_BG))
 		}
 	}
 
 	if len(extra_locations) > 0 {
 		strings.write_rune(&sb, '\n')
 		strings.write_int(&sb, len(extra_locations))
-		strings.write_string(&sb,  " Reference(s) reported but not expected:\n")
+		strings.write_string(&sb, " Reference(s) reported but not expected:\n")
 		for i in extra_locations {
-			strings.write_string(&sb,
-				source_location_display(src^, locations[i], before=ANSI_GREEN_BG))
+			strings.write_string(&sb, source_location_display(src^, locations[i], before = ANSI_GREEN_BG))
 		}
 	}
 
@@ -1089,10 +1092,7 @@ expect_file_resolution_cancelled :: proc(t: ^testing.T, src: ^Source) {
 	defer teardown(src)
 
 	resolution_cancel_checks = 0
-	_, completed := server.resolve_entire_file_cancellable(
-		src.document,
-		cancel_resolution_after_start,
-	)
+	_, completed := server.resolve_entire_file_cancellable(src.document, cancel_resolution_after_start)
 	_, cached := src.document.symbols.?
 
 	testing.expectf(t, !completed, "Expected file resolution to be cancelled")

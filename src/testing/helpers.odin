@@ -1,18 +1,18 @@
 package ols_testing
 
-import "core:terminal/ansi"
 import "core:math"
 import "core:strconv"
 import "core:strings"
+import "core:terminal/ansi"
 import "src:common"
 
-uri_to_path :: proc (uri: string, allocator := context.allocator) -> string {
+uri_to_path :: proc(uri: string, allocator := context.allocator) -> string {
 	path := common.uri_to_path(uri, context.temp_allocator)
 	path = strings.trim_prefix(path, "test/")
 	return path
 }
 
-find_source_file_by_path :: proc (src: Source, path: string) -> (File, bool) {
+find_source_file_by_path :: proc(src: Source, path: string) -> (File, bool) {
 
 	for file in src.files {
 		if path == file.name do return file, true
@@ -27,16 +27,16 @@ find_source_file_by_path :: proc (src: Source, path: string) -> (File, bool) {
 	return {}, false
 }
 
-ANSI_RESET    :: ansi.CSI + ansi.RESET + ansi.SGR
+ANSI_RESET :: ansi.CSI + ansi.RESET + ansi.SGR
 ANSI_WHITE_BG :: ansi.CSI + ansi.BG_WHITE + ";" + ansi.FG_BLACK + ";" + ansi.BOLD + ansi.SGR
-ANSI_RED_BG   :: ansi.CSI + ansi.BG_RED   + ";" + ansi.FG_BLACK + ";" + ansi.BOLD + ansi.SGR
+ANSI_RED_BG :: ansi.CSI + ansi.BG_RED + ";" + ansi.FG_BLACK + ";" + ansi.BOLD + ansi.SGR
 ANSI_GREEN_BG :: ansi.CSI + ansi.BG_GREEN + ";" + ansi.FG_BLACK + ";" + ansi.BOLD + ansi.SGR
 
-source_location_display :: proc (
-	src:      Source,
+source_location_display :: proc(
+	src: Source,
 	location: common.Location,
-	before    := ANSI_WHITE_BG,
-	after     := ANSI_RESET,
+	before := ANSI_WHITE_BG,
+	after := ANSI_RESET,
 	allocator := context.allocator,
 ) -> string {
 
@@ -95,7 +95,7 @@ source_location_display :: proc (
 
 			buf: [4]byte
 			line_idx_str := strconv.write_int(buf[:], i64(line_idx), 10)
-			for _ in 0..<max_digits-len(line_idx_str) {
+			for _ in 0 ..< max_digits - len(line_idx_str) {
 				strings.write_rune(&sb, ' ')
 			}
 			strings.write_string(&sb, line_idx_str)
@@ -106,7 +106,7 @@ source_location_display :: proc (
 			}
 		}
 
-		if start.line > line_idx { // before but include
+		if start.line > line_idx { 	// before but include
 			// Write line
 			strings.write_string(&sb, line)
 			strings.write_rune(&sb, '\n')
@@ -122,7 +122,7 @@ source_location_display :: proc (
 
 			strings.write_rune(&sb, ch)
 
-			if in_location && end.line == line_idx && i == end.character-1 {
+			if in_location && end.line == line_idx && i == end.character - 1 {
 				in_location = false
 				strings.write_string(&sb, after)
 			}
@@ -143,20 +143,20 @@ source_location_display :: proc (
 	return strings.to_string(sb)
 }
 
-compare_expected_slice_set :: proc (
+compare_expected_slice_set :: proc(
 	actual, expected: []$T,
 	excluded: []T = nil,
-	equals: proc (a, e: T) -> bool,
+	equals: proc(a, e: T) -> bool,
 	allocator := context.allocator,
 ) -> (
 	extra_expected: []int,
-	extra_actual:   []int,
-	all_good:       bool,
+	extra_actual: []int,
+	all_good: bool,
 ) {
 	all_good = true
 
 	extra_expected_dyn := make([dynamic]int, allocator)
-	extra_actual_dyn   := make([dynamic]int, allocator)
+	extra_actual_dyn := make([dynamic]int, allocator)
 
 	defer shrink(&extra_expected_dyn)
 	defer shrink(&extra_actual_dyn)
@@ -193,6 +193,6 @@ compare_expected_slice_set :: proc (
 	}
 
 	extra_expected = extra_expected_dyn[:]
-	extra_actual   = extra_actual_dyn[:]
+	extra_actual = extra_actual_dyn[:]
 	return
 }

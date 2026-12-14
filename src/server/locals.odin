@@ -84,9 +84,9 @@ store_local :: proc(
 	append(
 		&ast_context.locals.entries,
 		LocalEntry {
-			name     = name,
+			name = name,
 			prev_idx = prev_idx,
-			local    = DocumentLocal {
+			local = DocumentLocal {
 				lhs = lhs,
 				rhs = rhs,
 				type_expr = type_expr,
@@ -220,7 +220,6 @@ get_generic_assignment :: proc(
 	case ^ast.Or_Branch_Expr:
 		get_generic_assignment(file, v.expr, ast_context, results, calls, flags, is_mutable)
 	case ^ast.Call_Expr:
-
 		old_call := ast_context.call
 		ast_context.call = cast(^ast.Call_Expr)value
 		defer ast_context.call = old_call
@@ -364,7 +363,7 @@ get_generic_assignment :: proc(
 			append(results, value)
 			break
 		}
-		
+
 		append(results, value)
 
 		#partial switch n in v.expr.derived {
@@ -519,10 +518,12 @@ get_locals_value_decl :: proc(file: ast.File, value_decl: ast.Value_Decl, ast_co
 	}
 }
 
-get_locals_enum_fields :: proc(enum_type: ^ast.Enum_Type, ast_context: ^AstContext, position_context: ^DocumentPositionContext) {
-	if enum_type == nil ||
-	   position_context.value_decl == nil ||
-	   len(position_context.value_decl.names) == 0 {
+get_locals_enum_fields :: proc(
+	enum_type: ^ast.Enum_Type,
+	ast_context: ^AstContext,
+	position_context: ^DocumentPositionContext,
+) {
+	if enum_type == nil || position_context.value_decl == nil || len(position_context.value_decl.names) == 0 {
 		return
 	}
 
@@ -540,18 +541,7 @@ get_locals_enum_fields :: proc(enum_type: ^ast.Enum_Type, ast_context: ^AstConte
 		selector.expr = enum_name
 		selector.field = name
 
-		store_local(
-			ast_context,
-			field,
-			selector,
-			field.pos.offset,
-			name.name,
-			false,
-			false,
-			{},
-			"",
-			false,
-		)
+		store_local(ast_context, field, selector, field.pos.offset, name.name, false, false, {}, "", false)
 	}
 }
 
@@ -570,8 +560,7 @@ get_locals_stmt :: proc(
 		return
 	}
 
-	if stmt.pos.offset > document_position.position &&
-	   !position_in_node_or_label(stmt, document_position.position) {
+	if stmt.pos.offset > document_position.position && !position_in_node_or_label(stmt, document_position.position) {
 		return
 	}
 
@@ -1390,7 +1379,10 @@ get_locals_poly :: proc(file: ast.File, params: ^ast.Field_List, ast_context: ^A
 		return visitor
 	}
 
-	visitor := ast.Visitor {data = ast_context, visit = visit}
+	visitor := ast.Visitor {
+		data  = ast_context,
+		visit = visit,
+	}
 	for param in params.list {
 		if param == nil {
 			continue

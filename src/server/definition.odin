@@ -37,7 +37,14 @@ get_all_package_file_locations :: proc(
 	return true
 }
 
-get_definition_location :: proc(document: ^Document, position: common.Position, config: ^common.Config) -> ([]common.Location, bool) {
+get_definition_location :: proc(
+	document: ^Document,
+	position: common.Position,
+	config: ^common.Config,
+) -> (
+	[]common.Location,
+	bool,
+) {
 	if config.enable_compiler_semantics {
 		if location, ok := semantics_definition(document, position); ok {
 			locations := make([]common.Location, 1, context.temp_allocator)
@@ -48,7 +55,14 @@ get_definition_location :: proc(document: ^Document, position: common.Position, 
 	return resolve_definition_location(document, position, config)
 }
 
-resolve_definition_location :: proc(document: ^Document, position: common.Position, config: ^common.Config) -> ([]common.Location, bool) {
+resolve_definition_location :: proc(
+	document: ^Document,
+	position: common.Position,
+	config: ^common.Config,
+) -> (
+	[]common.Location,
+	bool,
+) {
 	spall.trace(#procedure, document.fullpath)
 
 	locations := make([dynamic]common.Location, context.temp_allocator)
@@ -266,7 +280,7 @@ get_full_symbol_from_selector :: proc(
 
 	ident := selector.field.derived.(^ast.Ident) or_return
 
-	return lookup(ident.name, symbol.pkg, ast_context.fullpath);
+	return lookup(ident.name, symbol.pkg, ast_context.fullpath)
 }
 
 get_full_symbol_from_identifier :: proc(

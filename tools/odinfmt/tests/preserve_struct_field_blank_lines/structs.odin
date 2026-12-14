@@ -5,31 +5,31 @@ Settings :: struct {
 	window_height: int,
 	target_fps:    int,
 
-	fullscreen:   bool,
+	fullscreen:    bool,
 	vertical_sync: bool,
 }
 
 Different_Section_Widths :: struct {
-	short: int,
+	short:       int,
 	medium_name: int,
 
 	much_longer_name: int,
-	x: int,
+	x:                int,
 }
 
 Comment_Within_Section :: struct {
-	short: int,
+	short:            int,
 	// This comment does not start a new section.
 	much_longer_name: int,
 }
 
 Subtype_Alignment :: struct {
 	#subtype embedded: Embedded,
-	regular: int,
+	regular:           int,
 }
 
 Block_Comment_Within_Section :: struct {
-	short: int,
+	short:            int,
 	/* This comment contains an empty line.
 
 	It does not create a new field section. */
@@ -37,7 +37,8 @@ Block_Comment_Within_Section :: struct {
 }
 
 Trailing_Block_Comment_Within_Section :: struct {
-	short: int, /* This trailing comment contains an empty line.
+	short:            int,
+	/* This trailing comment contains an empty line.
 
 	It does not create a new field section. */
 	much_longer_name: int,
@@ -64,8 +65,6 @@ With_Comments :: struct {
 
 Capped_By_Newline_Limit :: struct {
 	first: int,
-
-
 
 
 	second: int,

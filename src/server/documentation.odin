@@ -27,14 +27,20 @@ build_documentation :: proc(ast_context: ^AstContext, symbol: ^Symbol, short_sig
 	}
 }
 
-build_markup_content :: proc(symbol_info: string, doc: string, allocator := context.temp_allocator) -> (content: MarkupContent) {
+build_markup_content :: proc(
+	symbol_info: string,
+	doc: string,
+	allocator := context.temp_allocator,
+) -> (
+	content: MarkupContent,
+) {
 
 	if symbol_info != "" {
 		content.kind = "markdown"
 		if doc != "" {
-			content.value = fmt.aprintf(DOC_FMT_MARKDOWN, symbol_info, doc, allocator=allocator)
+			content.value = fmt.aprintf(DOC_FMT_MARKDOWN, symbol_info, doc, allocator = allocator)
 		} else {
-			content.value = fmt.aprintf(DOC_FMT_ODIN, symbol_info, allocator=allocator)
+			content.value = fmt.aprintf(DOC_FMT_ODIN, symbol_info, allocator = allocator)
 		}
 	} else {
 		content.kind = "plaintext"
@@ -978,7 +984,7 @@ write_symbol_type_information :: proc(sb: ^strings.Builder, ast_context: ^AstCon
 	     SymbolFixedArrayValue,
 	     SymbolMatrixValue,
 	     SymbolMultiPointerValue,
-		 SymbolLabelValue:
+	     SymbolLabelValue:
 		return false
 	}
 

@@ -2,10 +2,10 @@ package server
 
 import "base:runtime"
 
-import "core:strings"
 import "core:fmt"
 import "core:odin/ast"
 import "core:odin/tokenizer"
+import "core:strings"
 
 import "src:common"
 import "src:spall"
@@ -16,16 +16,16 @@ InlayHintProc :: struct {
 }
 
 InlayHintCollector :: struct {
-	document:    ^Document,
-	symbols:     SymbolAndNodeMap,
-	config:      ^common.Config,
-	hints:       [dynamic]AnalysisHint,
-	depth:       int,
-	procs:       [dynamic]InlayHintProc,
-	src:         string,
-	origin:      int,
-	base_line:   int,
-	allocator:   runtime.Allocator,
+	document:  ^Document,
+	symbols:   SymbolAndNodeMap,
+	config:    ^common.Config,
+	hints:     [dynamic]AnalysisHint,
+	depth:     int,
+	procs:     [dynamic]InlayHintProc,
+	src:       string,
+	origin:    int,
+	base_line: int,
+	allocator: runtime.Allocator,
 }
 
 inlay_hint_add :: proc(data: ^InlayHintCollector, pos: tokenizer.Pos, kind: InlayHintKind, label: string) {
@@ -87,14 +87,14 @@ inlay_hints_collect_decl :: proc(
 		base_line = base_line,
 		allocator = allocator,
 	}
-	visitor := ast.Visitor{
-		data  = &data,
+	visitor := ast.Visitor {
+		data = &data,
 		visit = proc(visitor: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
 
 			data := (^InlayHintCollector)(visitor.data)
 
 			if node == nil {
-				if len(data.procs) > 0 && data.depth == data.procs[len(data.procs)-1].depth {
+				if len(data.procs) > 0 && data.depth == data.procs[len(data.procs) - 1].depth {
 					pop(&data.procs)
 				}
 				data.depth -= 1
@@ -112,11 +112,14 @@ inlay_hints_collect_decl :: proc(
 		},
 	}
 
-	expr_name :: proc (node: ^ast.Node) -> (name: string, ok: bool) {
+	expr_name :: proc(node: ^ast.Node) -> (name: string, ok: bool) {
 		#partial switch v in node.derived {
-		case ^ast.Ident: return v.name, true
-		case ^ast.Poly_Type: return expr_name(v.type)
-		case: return
+		case ^ast.Ident:
+			return v.name, true
+		case ^ast.Poly_Type:
+			return expr_name(v.type)
+		case:
+			return
 		}
 	}
 
@@ -170,7 +173,7 @@ inlay_hints_collect_decl :: proc(
 		}
 
 		sb := strings.builder_make(context.temp_allocator)
-		for _ in 0..<pointers {
+		for _ in 0 ..< pointers {
 			strings.write_rune(&sb, '^')
 		}
 		strings.write_string(&sb, type_name)
@@ -236,8 +239,7 @@ inlay_hints_collect_decl :: proc(
 			}
 		case:
 			if type_expr := symbol_to_expr(symbol, file); type_expr != nil {
-				if proc_type, ok := type_expr.derived.(^ast.Proc_Type); ok &&
-				   len(proc_type.results.list) == 0 {
+				if proc_type, ok := type_expr.derived.(^ast.Proc_Type); ok && len(proc_type.results.list) == 0 {
 					proc_type.results = nil
 				}
 				type_name = node_to_string(type_expr)
@@ -268,11 +270,7 @@ inlay_hints_collect_decl :: proc(
 			if len(decl.values) == len(decl.names) {
 				initializer = decl.values[i]
 			}
-			type_name := inferred_type_name(
-				symbol_and_node.symbol^,
-				data.document.fullpath,
-				initializer,
-			)
+			type_name := inferred_type_name(symbol_and_node.symbol^, data.document.fullpath, initializer)
 			if type_name == "" do continue
 
 			hint_text := fmt.tprintf(": %s", type_name)
@@ -285,13 +283,9 @@ inlay_hints_collect_decl :: proc(
 	/*
 		Adds inlay hints for parameter names and default arguments in call expressions.
 	*/
-	add_param_hints :: proc (
-		node: ^ast.Node,
-		data: ^InlayHintCollector,
-	) -> (ok: bool) {
+	add_param_hints :: proc(node: ^ast.Node, data: ^InlayHintCollector) -> (ok: bool) {
 
-		if !data.config.enable_inlay_hints_params &&
-		   !data.config.enable_inlay_hints_default_params {
+		if !data.config.enable_inlay_hints_params && !data.config.enable_inlay_hints_default_params {
 			return
 		}
 
@@ -305,7 +299,7 @@ inlay_hints_collect_decl :: proc(
 
 		param_idx := 1 if is_selector_call else 0
 		label_idx := 0
-		arg_idx   := 0
+		arg_idx := 0
 
 		if param_idx >= len(proc_symbol.arg_types) do return true // no parameters
 
@@ -324,7 +318,7 @@ inlay_hints_collect_decl :: proc(
 				hint_text_sb := strings.builder_make(context.temp_allocator)
 
 				// Collect parameter names for this multi-return call
-				for i in 0..<len(arg_proc_symbol.return_types) {
+				for i in 0 ..< len(arg_proc_symbol.return_types) {
 					param := proc_symbol.arg_types[param_idx]
 					label := param.names[label_idx]
 
@@ -426,7 +420,7 @@ inlay_hints_collect_decl :: proc(
 			init_arg_idx := arg_idx
 			added_default_hint := false
 
-			for ; param_idx < len(proc_symbol.arg_types); param_idx, label_idx = param_idx+1, 0 {
+			for ; param_idx < len(proc_symbol.arg_types); param_idx, label_idx = param_idx + 1, 0 {
 				param := proc_symbol.arg_types[param_idx]
 
 				label_loop: for ; label_idx < len(param.names); label_idx += 1 {
@@ -451,8 +445,10 @@ inlay_hints_collect_decl :: proc(
 						// check for existing trailing comma
 						#reverse for ch in string(data.document.text[:call.close.offset]) {
 							switch ch {
-							case ' ', '\t', '\n': continue
-							case ',': needs_leading_comma = false
+							case ' ', '\t', '\n':
+								continue
+							case ',':
+								needs_leading_comma = false
 							}
 							break
 						}
@@ -474,10 +470,7 @@ inlay_hints_collect_decl :: proc(
 	/*
 		Adds inlay hints for implicit returned values in naked returns.
 	*/
-	add_return_hints :: proc (
-		node: ^ast.Node,
-		data: ^InlayHintCollector,
-	) -> (ok: bool) {
+	add_return_hints :: proc(node: ^ast.Node, data: ^InlayHintCollector) -> (ok: bool) {
 
 		if !data.config.enable_inlay_hints_implicit_return do return
 
@@ -498,12 +491,13 @@ inlay_hints_collect_decl :: proc(
 			return_node = &v.expr_base
 			is_or_return = true
 
-		case: return
+		case:
+			return
 		}
 
 		if len(data.procs) == 0 do return // not inside a proc
 
-		proc_data := &data.procs[len(data.procs)-1]
+		proc_data := &data.procs[len(data.procs) - 1]
 
 		// only add hint if current proc has all-named returns
 		if len(proc_data.results) == 0 do return
@@ -520,7 +514,7 @@ inlay_hints_collect_decl :: proc(
 				if i > 0 || j > 0 {
 					strings.write_string(&sb, ", ")
 				}
-				if is_or_return && i == len(proc_data.results)-1 && j == len(res.names)-1 {
+				if is_or_return && i == len(proc_data.results) - 1 && j == len(res.names) - 1 {
 					strings.write_string(&sb, "_")
 				} else {
 					strings.write_string(&sb, str)
@@ -537,19 +531,19 @@ inlay_hints_collect_decl :: proc(
 		Adds inlay hints for unhandled optional result value.
 		#optional_ok and #optional_allocator_error
 	*/
-	add_result_hints :: proc (
-		node: ^ast.Node,
-		data: ^InlayHintCollector,
-	) -> (ok: bool) {
+	add_result_hints :: proc(node: ^ast.Node, data: ^InlayHintCollector) -> (ok: bool) {
 
 		if !data.config.enable_inlay_hints_optional_result do return
 
 		// a = foo()  |  a := foo()
 		lhs, rhs: []^ast.Expr
 		#partial switch v in node.derived {
-		case ^ast.Assign_Stmt: lhs, rhs = v.lhs, v.rhs
-		case ^ast.Value_Decl:  lhs, rhs = v.names, v.values
-		case: return
+		case ^ast.Assign_Stmt:
+			lhs, rhs = v.lhs, v.rhs
+		case ^ast.Value_Decl:
+			lhs, rhs = v.names, v.values
+		case:
+			return
 		}
 
 		// optional result can only be handled when there is a single rhs expr
@@ -560,8 +554,7 @@ inlay_hints_collect_decl :: proc(
 		symbol_and_node := data.symbols[uintptr(call.expr)] or_return // could not resolve symbol
 		proc_symbol := symbol_and_node.symbol.value.(SymbolProcedureValue) or_return // not a procedure call, e.g. type cast
 
-		if .Optional_Ok not_in proc_symbol.tags &&
-		   .Optional_Allocator_Error not_in proc_symbol.tags {
+		if .Optional_Ok not_in proc_symbol.tags && .Optional_Allocator_Error not_in proc_symbol.tags {
 			return
 		}
 
@@ -573,7 +566,7 @@ inlay_hints_collect_decl :: proc(
 		if len(lhs) >= results_len do return
 
 		// a, b[[, _]] := foo()
-		last := lhs[len(lhs)-1]
+		last := lhs[len(lhs) - 1]
 		inlay_hint_add(data, inlay_hint_end_pos(last), .Parameter, ", _")
 
 		return true

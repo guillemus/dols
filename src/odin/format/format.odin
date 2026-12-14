@@ -52,21 +52,21 @@ find_config_file_or_default :: proc(path: string) -> printer.Config {
 // Tries to read the config file from a given path instead
 // of searching for it up a directory tree of a path
 read_config_file_from_path_or_default :: proc(config_path: string) -> printer.Config {
-    path := config_path
+	path := config_path
 	err: os.Error
 	if path, err = filepath.abs(config_path, context.temp_allocator); err != nil {
 		return default_style
 	}
-    config := default_style
-    if os.exists(path) {
-        if data, err := os.read_entire_file(path, context.temp_allocator); err == nil {
-            if json.unmarshal(data, &config) == nil {
-                return config
-            }
-        }
-    }
+	config := default_style
+	if os.exists(path) {
+		if data, err := os.read_entire_file(path, context.temp_allocator); err == nil {
+			if json.unmarshal(data, &config) == nil {
+				return config
+			}
+		}
+	}
 
-    return default_style
+	return default_style
 }
 
 format :: proc(

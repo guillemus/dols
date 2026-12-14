@@ -533,7 +533,7 @@ symbol_layout :: proc(ast_context: ^AstContext, symbol: Symbol, depth := 0) -> (
 	     SymbolAggregateValue,
 	     SymbolUntypedValue,
 	     SymbolPolyTypeValue,
-		 SymbolLabelValue:
+	     SymbolLabelValue:
 		return {}, false
 	}
 	return {}, false

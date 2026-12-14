@@ -1,7 +1,7 @@
 package odinfmt_tests
 
-import "core:os"
 import "core:mem"
+import "core:os"
 
 import "snapshot"
 

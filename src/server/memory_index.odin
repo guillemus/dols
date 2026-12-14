@@ -202,7 +202,11 @@ memory_index_fuzzy_search :: proc(
 				if exclude_current_file && symbol.uri == current_file_uri {
 					continue
 				}
-				fuzzy_candidates_add(&candidates, FuzzyCandidate{score = score, name = sym_name, pkg = symbol.pkg, symbol = symbol}, bound)
+				fuzzy_candidates_add(
+					&candidates,
+					FuzzyCandidate{score = score, name = sym_name, pkg = symbol.pkg, symbol = symbol},
+					bound,
+				)
 			}
 			continue
 		}
@@ -223,28 +227,65 @@ memory_index_fuzzy_search :: proc(
 				for field_name, j in v.names {
 					full_name := fuzzy_field_name(&field_name_builder, symbol.name, field_name)
 					if score, ok := score_name(matchers[:], full_name); ok {
-						fuzzy_candidates_add(&candidates, FuzzyCandidate{score = score, name = full_name, pkg = symbol.pkg, symbol = symbol, field_kind = .Struct, field_index = j}, bound)
+						fuzzy_candidates_add(
+							&candidates,
+							FuzzyCandidate {
+								score = score,
+								name = full_name,
+								pkg = symbol.pkg,
+								symbol = symbol,
+								field_kind = .Struct,
+								field_index = j,
+							},
+							bound,
+						)
 					}
 				}
 			case SymbolBitFieldValue:
 				for field_name, j in v.names {
 					full_name := fuzzy_field_name(&field_name_builder, symbol.name, field_name)
 					if score, ok := score_name(matchers[:], full_name); ok {
-						fuzzy_candidates_add(&candidates, FuzzyCandidate{score = score, name = full_name, pkg = symbol.pkg, symbol = symbol, field_kind = .Bit_Field, field_index = j}, bound)
+						fuzzy_candidates_add(
+							&candidates,
+							FuzzyCandidate {
+								score = score,
+								name = full_name,
+								pkg = symbol.pkg,
+								symbol = symbol,
+								field_kind = .Bit_Field,
+								field_index = j,
+							},
+							bound,
+						)
 					}
 				}
 			case SymbolGenericValue:
 				for field_name, j in v.field_names {
 					full_name := fuzzy_field_name(&field_name_builder, symbol.name, field_name)
 					if score, ok := score_name(matchers[:], full_name); ok {
-						fuzzy_candidates_add(&candidates, FuzzyCandidate{score = score, name = full_name, pkg = symbol.pkg, symbol = symbol, field_kind = .Generic, field_index = j}, bound)
+						fuzzy_candidates_add(
+							&candidates,
+							FuzzyCandidate {
+								score = score,
+								name = full_name,
+								pkg = symbol.pkg,
+								symbol = symbol,
+								field_kind = .Generic,
+								field_index = j,
+							},
+							bound,
+						)
 					}
 				}
 			}
 
 			if combined_mask & ~masks[i] == 0 {
 				if score, ok := score_name(matchers[:], names[i]); ok {
-					fuzzy_candidates_add(&candidates, FuzzyCandidate{score = score, name = names[i], pkg = symbol.pkg, symbol = symbol}, bound)
+					fuzzy_candidates_add(
+						&candidates,
+						FuzzyCandidate{score = score, name = names[i], pkg = symbol.pkg, symbol = symbol},
+						bound,
+					)
 				}
 			}
 		}

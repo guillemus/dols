@@ -2,12 +2,12 @@
 package server
 
 import "core:fmt"
+import "core:log"
 import "core:mem"
 import "core:odin/ast"
 import "core:odin/parser"
 import path "core:path/slashpath"
 import "core:strings"
-import "core:log"
 
 import "src:spall"
 
@@ -106,8 +106,8 @@ GlobalExpr :: struct {
 	builtin:    bool,
 }
 
-parse_file :: proc (p: ^parser.Parser, file: ^ast.File, allocator := context.allocator) -> bool {
-	context.allocator = allocator 
+parse_file :: proc(p: ^parser.Parser, file: ^ast.File, allocator := context.allocator) -> bool {
+	context.allocator = allocator
 	spall.trace(#procedure, file.fullpath)
 	return parser.parse_file(p, file)
 }
@@ -577,7 +577,14 @@ collect_when_body :: proc(
 			if foreign_decl.body != nil {
 				if foreign_block, ok := foreign_decl.body.derived.(^ast.Block_Stmt); ok {
 					for foreign_stmt in foreign_block.stmts {
-						collect_value_decl(exprs, file, file_tags, foreign_stmt, foreign_decl.attributes[:], include_comments)
+						collect_value_decl(
+							exprs,
+							file,
+							file_tags,
+							foreign_stmt,
+							foreign_decl.attributes[:],
+							include_comments,
+						)
 						if value_decl, ok := foreign_stmt.derived.(^ast.Value_Decl); ok {
 							register_when_consts_from_value_decl(when_expr_map, file, value_decl)
 						}

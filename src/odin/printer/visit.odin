@@ -1264,11 +1264,7 @@ visit_stmt :: proc(
 			document = cons(document, text("return"))
 
 			if is_return_stmt_ending_with_comp_lit_expr(v.results) {
-				document = cons(
-					document,
-					text(" "),
-					visit_exprs(p, v.results, {.Add_Comma}),
-				)
+				document = cons(document, text(" "), visit_exprs(p, v.results, {.Add_Comma}))
 			} else if !is_return_stmt_ending_with_call_expr(v.results) {
 				document = cons_with_nopl(document, group(nest(visit_exprs(p, v.results, {.Add_Comma, .Group}))))
 			} else {

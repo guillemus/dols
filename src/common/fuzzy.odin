@@ -33,19 +33,19 @@ FuzzyCharType :: enum (u8) {
 FuzzyScore :: i16
 
 FuzzyMatcher :: struct {
-	pattern:              string,
-	lower_pattern:        string,
-	pattern_count:        int,
-	pattern_mask:         u64,
-	pattern_type_set:     FuzzyCharTypeSet,
-	pattern_single_case:  bool,
-	pattern_role:         [max_pattern]FuzzyCharRole,
-	score_scale:          f32,
-	word:                 string,
-	lower_word:           string,
-	word_count:           int,
-	word_type_set:        FuzzyCharTypeSet,
-	word_role:            [max_word]FuzzyCharRole,
+	pattern:             string,
+	lower_pattern:       string,
+	pattern_count:       int,
+	pattern_mask:        u64,
+	pattern_type_set:    FuzzyCharTypeSet,
+	pattern_single_case: bool,
+	pattern_role:        [max_pattern]FuzzyCharRole,
+	score_scale:         f32,
+	word:                string,
+	lower_word:          string,
+	word_count:          int,
+	word_type_set:       FuzzyCharTypeSet,
+	word_role:           [max_word]FuzzyCharRole,
 }
 
 FuzzyScoreTable :: [(max_pattern + 1) * (max_word + 1) * 2]FuzzyScore
@@ -310,10 +310,7 @@ fuzzy_init :: proc(matcher: ^FuzzyMatcher, word: string) -> bool {
 		}
 	}
 
-	matcher.word_type_set = fuzzy_calculate_roles(
-		word[:matcher.word_count],
-		matcher.word_role[:matcher.word_count],
-	)
+	matcher.word_type_set = fuzzy_calculate_roles(word[:matcher.word_count], matcher.word_role[:matcher.word_count])
 
 	return true
 }
@@ -326,7 +323,13 @@ fuzzy_score_get :: #force_inline proc(scores: ^FuzzyScoreTable, pattern_idx: int
 	return int(scores[fuzzy_score_index(pattern_idx, word_idx, last)])
 }
 
-fuzzy_score_set :: #force_inline proc(scores: ^FuzzyScoreTable, pattern_idx: int, word_idx: int, last: int, score: int) {
+fuzzy_score_set :: #force_inline proc(
+	scores: ^FuzzyScoreTable,
+	pattern_idx: int,
+	word_idx: int,
+	last: int,
+	score: int,
+) {
 	scores[fuzzy_score_index(pattern_idx, word_idx, last)] = FuzzyScore(score)
 }
 

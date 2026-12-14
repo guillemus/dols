@@ -54,8 +54,8 @@ Trailing_Comment_Record :: struct {
 
 Config :: struct {
 	character_width:              int,
-	spaces:                       int,  //Spaces per indentation
-	newline_limit:                int,  //The limit of newlines between statements and declarations.
+	spaces:                       int, //Spaces per indentation
+	newline_limit:                int, //The limit of newlines between statements and declarations.
 	tabs:                         bool, //Enable or disable tabs
 	tabs_width:                   int,
 	convert_do:                   bool, //Convert all do statements to brace blocks

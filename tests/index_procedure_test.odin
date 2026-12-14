@@ -121,7 +121,7 @@ ast_hover_proc_alias_to_external_proc :: proc(t: ^testing.T) {
 @(test)
 ast_hover_distinct_proc_type :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Handler :: distinct proc(x: int) -> bool
 		use :: proc(h: Handler) {
 			h{*}
@@ -170,7 +170,7 @@ ast_hover_proc_group_of_external_procs :: proc(t: ^testing.T) {
 @(test)
 ast_definition_external_proc_group_member :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		add_int :: proc(a, b: int) -> int {
 			return a + b
 		}

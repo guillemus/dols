@@ -1,9 +1,9 @@
 package server
 
-import "core:strings"
 import "core:odin/ast"
 import "core:odin/tokenizer"
 import "core:reflect"
+import "core:strings"
 
 import "src:common"
 import "src:spall"
@@ -634,7 +634,9 @@ resolve_generic_function_symbol :: proc(
 		find_and_replace_poly_type(v, &poly_map)
 	}
 
-	if (!is_objc_block && count_required_params > len(call_args)) || count_required_params == 0 || len(call_args) == 0 {
+	if (!is_objc_block && count_required_params > len(call_args)) ||
+	   count_required_params == 0 ||
+	   len(call_args) == 0 {
 		return {}, false
 	}
 

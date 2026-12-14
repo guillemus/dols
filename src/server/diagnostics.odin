@@ -1,10 +1,10 @@
 package server
 
-import "src:common"
 import "core:log"
 import "core:slice"
 import "core:strings"
 import "core:sync"
+import "src:common"
 
 import "src:spall"
 
@@ -29,7 +29,9 @@ diagnostic_publish_states: map[string]Diagnostic_Publish_State // keys are heap 
 diagnostic_mark_dirty :: proc(uri: string) {
 	state, found := diagnostic_publish_states[uri]
 	if !found {
-		diagnostic_publish_states[strings.clone(uri)] = Diagnostic_Publish_State{dirty = true}
+		diagnostic_publish_states[strings.clone(uri)] = Diagnostic_Publish_State {
+			dirty = true,
+		}
 		return
 	}
 	state.dirty = true
@@ -185,8 +187,8 @@ push_diagnostics :: proc(writer: ^Writer) {
 
 		notification := Notification {
 			jsonrpc = "2.0",
-			method  = "textDocument/publishDiagnostics",
-			params  = NotificationPublishDiagnosticsParams{uri = uri, diagnostics = merged[:]},
+			method = "textDocument/publishDiagnostics",
+			params = NotificationPublishDiagnosticsParams{uri = uri, diagnostics = merged[:]},
 		}
 		send_notification(notification, writer)
 	}

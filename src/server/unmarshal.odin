@@ -57,7 +57,7 @@ unmarshal :: proc(json_value: json.Value, v: any, allocator: mem.Allocator) -> j
 		#partial switch variant in type_info.variant {
 		case ^runtime.Type_Info_Slice:
 			array := (^mem.Raw_Slice)(v.data)
-			data :=  mem.alloc(variant.elem.size * int(len(j)), variant.elem.align, allocator) or_else panic("OOM")
+			data := mem.alloc(variant.elem.size * int(len(j)), variant.elem.align, allocator) or_else panic("OOM")
 			array.data = data
 			array.len = len(j)
 

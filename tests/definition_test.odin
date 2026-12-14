@@ -518,9 +518,9 @@ ast_goto_enum_from_map_key :: proc(t: ^testing.T) {
 }
 
 @(test)
-ast_goto_struct_field_from_proc :: proc (t: ^testing.T) {
+ast_goto_struct_field_from_proc :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		Bar :: struct {
 			bar: int,
@@ -536,17 +536,15 @@ ast_goto_struct_field_from_proc :: proc (t: ^testing.T) {
 		`,
 	}
 
-	locations := []common.Location {
-		{range = {start = {line = 3, character = 3}, end = {line = 3, character = 6}}},
-	}
+	locations := []common.Location{{range = {start = {line = 3, character = 3}, end = {line = 3, character = 6}}}}
 
 	test.expect_definition_locations(t, &source, locations[:])
 }
 
 @(test)
-ast_goto_proc_named_param :: proc (t: ^testing.T) {
+ast_goto_proc_named_param :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		foo :: proc(a: int) {}
 
@@ -557,9 +555,7 @@ ast_goto_proc_named_param :: proc (t: ^testing.T) {
 		`,
 	}
 
-	locations := []common.Location {
-		{range = {start = {line = 2, character = 14}, end = {line = 2, character = 15}}},
-	}
+	locations := []common.Location{{range = {start = {line = 2, character = 14}, end = {line = 2, character = 15}}}}
 
 	test.expect_definition_locations(t, &source, locations[:])
 }
@@ -574,9 +570,7 @@ ast_goto_param_inside_where_clause :: proc(t: ^testing.T) {
 		}
 	`,
 	}
-	locations := []common.Location {
-		{range = {start = {line = 1, character = 14}, end = {line = 1, character = 15}}},
-	}
+	locations := []common.Location{{range = {start = {line = 1, character = 14}, end = {line = 1, character = 15}}}}
 
 	test.expect_definition_locations(t, &source, locations[:])
 }
@@ -599,9 +593,7 @@ ast_goto_enum_struct_field_without_name :: proc(t: ^testing.T) {
 		}
 	`,
 	}
-	locations := []common.Location {
-		{range = {start = {line = 2, character = 3}, end = {line = 2, character = 4}}},
-	}
+	locations := []common.Location{{range = {start = {line = 2, character = 3}, end = {line = 2, character = 4}}}}
 
 	test.expect_definition_locations(t, &source, locations[:])
 }
@@ -620,9 +612,7 @@ ast_goto_soa_field :: proc(t: ^testing.T) {
 		}
 	`,
 	}
-	locations := []common.Location {
-		{range = {start = {line = 2, character = 3}, end = {line = 2, character = 4}}},
-	}
+	locations := []common.Location{{range = {start = {line = 2, character = 3}, end = {line = 2, character = 4}}}}
 
 	test.expect_definition_locations(t, &source, locations[:])
 }
@@ -644,9 +634,7 @@ ast_goto_nested_using_bit_field_field :: proc(t: ^testing.T) {
 		}
 	`,
 	}
-	locations := []common.Location {
-		{range = {start = {line = 4, character = 4}, end = {line = 4, character = 5}}},
-	}
+	locations := []common.Location{{range = {start = {line = 4, character = 4}, end = {line = 4, character = 5}}}}
 
 	test.expect_definition_locations(t, &source, locations[:])
 }
@@ -668,9 +656,7 @@ ast_goto_nested_using_struct_field :: proc(t: ^testing.T) {
 		}
 	`,
 	}
-	locations := []common.Location {
-		{range = {start = {line = 4, character = 4}, end = {line = 4, character = 5}}},
-	}
+	locations := []common.Location{{range = {start = {line = 4, character = 4}, end = {line = 4, character = 5}}}}
 
 	test.expect_definition_locations(t, &source, locations[:])
 }
@@ -683,7 +669,7 @@ ast_goto_package_declaration :: proc(t: ^testing.T) {
 			Bar :: struct{}
 		`})
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		import "my_package"
 
 		main :: proc() {
@@ -692,9 +678,7 @@ ast_goto_package_declaration :: proc(t: ^testing.T) {
 	`,
 		packages = packages[:],
 	}
-	locations := []common.Location {
-		{range = {start = {line = 1, character = 9}, end = {line = 1, character = 21}}},
-	}
+	locations := []common.Location{{range = {start = {line = 1, character = 9}, end = {line = 1, character = 21}}}}
 
 	test.expect_definition_locations(t, &source, locations[:])
 }
@@ -707,7 +691,7 @@ ast_goto_package_declaration_with_alias :: proc(t: ^testing.T) {
 			Bar :: struct{}
 		`})
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		import mp "my_package"
 
 		main :: proc() {
@@ -716,9 +700,7 @@ ast_goto_package_declaration_with_alias :: proc(t: ^testing.T) {
 	`,
 		packages = packages[:],
 	}
-	locations := []common.Location {
-		{range = {start = {line = 1, character = 9}, end = {line = 1, character = 11}}},
-	}
+	locations := []common.Location{{range = {start = {line = 1, character = 9}, end = {line = 1, character = 11}}}}
 
 	test.expect_definition_locations(t, &source, locations[:])
 }
@@ -726,11 +708,17 @@ ast_goto_package_declaration_with_alias :: proc(t: ^testing.T) {
 ast_goto_proc_group_overload_with_selector :: proc(t: ^testing.T) {
 	packages := make([dynamic]test.Package, context.temp_allocator)
 
-	append(&packages, test.Package{pkg = "my_package", source = `package my_package
+	append(
+		&packages,
+		test.Package {
+			pkg = "my_package",
+			source = `package my_package
 			push_back :: proc(arr: ^[dynamic]int, val: int) {}
 			push_back_elems :: proc(arr: ^[dynamic]int, vals: ..int) {}
 			append :: proc{push_back, push_back_elems}
-		`})
+		`,
+		},
+	)
 	source := test.Source {
 		main = `package test
 		import mp "my_package"
@@ -745,9 +733,7 @@ ast_goto_proc_group_overload_with_selector :: proc(t: ^testing.T) {
 	}
 	// Should go to push_back (line 1, character 3) instead of append (line 3)
 	// because push_back is the overload being used with a single value argument
-	locations := []common.Location {
-		{range = {start = {line = 1, character = 3}, end = {line = 1, character = 12}}},
-	}
+	locations := []common.Location{{range = {start = {line = 1, character = 3}, end = {line = 1, character = 12}}}}
 
 	test.expect_definition_locations(t, &source, locations[:])
 }
@@ -769,9 +755,7 @@ ast_goto_proc_group_overload_identifier :: proc(t: ^testing.T) {
 	}
 	// Should go to push_back (line 1, character 2) instead of append (line 3)
 	// because push_back is the overload being used with a single value argument
-	locations := []common.Location {
-		{range = {start = {line = 1, character = 2}, end = {line = 1, character = 11}}},
-	}
+	locations := []common.Location{{range = {start = {line = 1, character = 2}, end = {line = 1, character = 11}}}}
 
 	test.expect_definition_locations(t, &source, locations[:])
 }
@@ -785,9 +769,7 @@ ast_goto_fixed_cap_dyn_array_capacity :: proc(t: ^testing.T) {
 		Bar :: [dynamic; Fo{*}o]int
 	`,
 	}
-	locations := []common.Location {
-		{range = {start = {line = 1, character = 2}, end = {line = 1, character = 5}}},
-	}
+	locations := []common.Location{{range = {start = {line = 1, character = 2}, end = {line = 1, character = 5}}}}
 
 	test.expect_definition_locations(t, &source, locations[:])
 }

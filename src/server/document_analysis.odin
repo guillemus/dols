@@ -290,10 +290,10 @@ analysis_decl_tokens :: proc(
 	visit_node(decl, &builder)
 
 	record := AnalysisDecl {
-		start     = origin,
-		pos_line  = decl.pos.line - base_line,
-		end_line  = decl.end.line - base_line,
-		tokens    = make([]SemanticToken, len(builder.tokens), allocator),
+		start    = origin,
+		pos_line = decl.pos.line - base_line,
+		end_line = decl.end.line - base_line,
+		tokens   = make([]SemanticToken, len(builder.tokens), allocator),
 	}
 	copy(record.tokens, builder.tokens[:])
 	if len(builder.tokens) > 0 {
@@ -308,7 +308,11 @@ analysis_decl_tokens :: proc(
 // Resolves the declarations that changed and reuses the records of the others. Returns false when cancelled, in
 // which case the previous analysis is left as it was. Resolving can index packages that were not loaded yet; when that
 // happens the analysis is redone once, so that the next request can reuse it.
-document_analysis_refresh :: proc(document: ^Document, config: ^common.Config, should_cancel: ResolveCancelProc) -> bool {
+document_analysis_refresh :: proc(
+	document: ^Document,
+	config: ^common.Config,
+	should_cancel: ResolveCancelProc,
+) -> bool {
 	analysis := &document.analysis
 	config_sig := analysis_config_signature(config)
 	if analysis.valid &&
@@ -331,7 +335,12 @@ document_analysis_refresh :: proc(document: ^Document, config: ^common.Config, s
 	return true
 }
 
-analysis_refresh_once :: proc(document: ^Document, config: ^common.Config, config_sig: u64, should_cancel: ResolveCancelProc) -> bool {
+analysis_refresh_once :: proc(
+	document: ^Document,
+	config: ^common.Config,
+	config_sig: u64,
+	should_cancel: ResolveCancelProc,
+) -> bool {
 	spall.trace(#procedure, document.fullpath)
 
 	src := document.ast.src
@@ -448,7 +457,10 @@ document_semantic_tokens :: proc(
 	document: ^Document,
 	range: common.Range,
 	should_cancel: ResolveCancelProc,
-) -> ([]SemanticToken, bool) {
+) -> (
+	[]SemanticToken,
+	bool,
+) {
 	if common.config.enable_compiler_semantics {
 		symbols, completed := resolve_entire_file_cancellable(document, should_cancel)
 		if !completed {
@@ -464,7 +476,12 @@ document_semantic_tokens :: proc(
 	if range.start.line <= 0 && range.end.line >= 1_000_000 {
 		analysis := &document.analysis
 		if !analysis.has_full_tokens {
-			analysis.full_tokens = analysis_semantic_tokens_merge(document, analysis.decls, range, runtime.heap_allocator())
+			analysis.full_tokens = analysis_semantic_tokens_merge(
+				document,
+				analysis.decls,
+				range,
+				runtime.heap_allocator(),
+			)
 			analysis.has_full_tokens = true
 		}
 		return analysis.full_tokens, true

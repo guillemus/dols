@@ -64,17 +64,17 @@ Checker :: struct {
 	dir:                    string, // Used by the -overlay and -exported-semantics
 	overlay:                Check_Overlay,
 
-	mutex:                  sync.Mutex,
-	cond:                   sync.Cond,
-	queue:                  [dynamic]Check_Request,
-	changed:                Maybe(Check_Request), // only the newest change matters, so it replaces the one before
-	sequence:               u64,
-	stopped:                bool,
+	mutex:    sync.Mutex,
+	cond:     sync.Cond,
+	queue:    [dynamic]Check_Request,
+	changed:  Maybe(Check_Request), // only the newest change matters, so it replaces the one before
+	sequence: u64,
+	stopped:  bool,
 }
 
 Check_Overlay :: struct {
 	files: map[string]Check_Overlay_File, // by path
-	json:  []u8,                          // as last written
+	json:  []u8, // as last written
 }
 
 Check_Overlay_File :: struct {
@@ -100,15 +100,15 @@ queue_check_request :: proc(mode: Check_Mode, path: string, config: ^common.Conf
 		append(
 			&buffers,
 			Check_Buffer {
-				path    = strings.clone(document.fullpath, checker.allocator),
-				text    = slice.clone(document.text[:document.used_text], checker.allocator),
+				path = strings.clone(document.fullpath, checker.allocator),
+				text = slice.clone(document.text[:document.used_text], checker.allocator),
 				version = document.version,
 				session = document.session,
 			},
 		)
 	}
 
-	request := Check_Request{
+	request := Check_Request {
 		check_mode = mode,
 		path       = path,
 		buffers    = buffers[:],
@@ -235,7 +235,8 @@ run_check_consumer :: proc(c: Consumer) {
 			if batch.mode != .Changed || checker.stopped {
 				break
 			}
-			remaining := time.Duration(common.config.checker_on_change_delay) * time.Millisecond - time.tick_since(last_change)
+			remaining :=
+				time.Duration(common.config.checker_on_change_delay) * time.Millisecond - time.tick_since(last_change)
 			if remaining <= 0 {
 				break
 			}
@@ -351,7 +352,14 @@ CheckProcess :: struct {
 	finished: bool,
 }
 
-check :: proc(mode: Check_Mode, check_paths: []string, buffers: []Check_Buffer, config: ^common.Config) -> (semantics: []string) {
+check :: proc(
+	mode: Check_Mode,
+	check_paths: []string,
+	buffers: []Check_Buffer,
+	config: ^common.Config,
+) -> (
+	semantics: []string,
+) {
 	write_overlay :: proc(o: ^Check_Overlay, buffers: []Check_Buffer) -> string {
 		dir := checker_dir()
 		if len(buffers) == 0 || dir == "" {
@@ -371,7 +379,9 @@ check :: proc(mode: Check_Mode, check_paths: []string, buffers: []Check_Buffer, 
 			entry := &o.files[b.path]
 			if entry == nil {
 				path := strings.clone(b.path, checker.allocator)
-				o.files[path] = {file = fmt.aprintf("%s/%d.odin", dir, len(o.files), allocator = checker.allocator)}
+				o.files[path] = {
+					file = fmt.aprintf("%s/%d.odin", dir, len(o.files), allocator = checker.allocator),
+				}
 				entry = &o.files[path]
 			}
 			h := hash.fnv64a(b.text)
@@ -463,7 +473,7 @@ check :: proc(mode: Check_Mode, check_paths: []string, buffers: []Check_Buffer, 
 	max_concurrent_checks := max(1, os.get_processor_core_count())
 	processes := make([dynamic]CheckProcess, 0, len(jobs), context.temp_allocator)
 
-	errors   := make([dynamic]Json_Errors, 0, len(jobs), context.temp_allocator)
+	errors := make([dynamic]Json_Errors, 0, len(jobs), context.temp_allocator)
 	exported := make([dynamic]string, 0, len(jobs), context.temp_allocator)
 	lacks_workspace := false
 
@@ -484,7 +494,15 @@ check :: proc(mode: Check_Mode, check_paths: []string, buffers: []Check_Buffer, 
 				_ = os.remove(semantics_file)
 			}
 			output := fmt.tprintf("%s/output-%d.json", output_dir, next_index)
-			p, ok := start_check_process(command, jobs[next_index], collections[:], overlay, semantics_file, output, config)
+			p, ok := start_check_process(
+				command,
+				jobs[next_index],
+				collections[:],
+				overlay,
+				semantics_file,
+				output,
+				config,
+			)
 			next_index += 1
 			if !ok {
 				continue
@@ -543,12 +561,8 @@ check :: proc(mode: Check_Mode, check_paths: []string, buffers: []Check_Buffer, 
 
 			if len(output) > 0 {
 				json_errors: Json_Errors
-				if res := json.unmarshal(
-					output,
-					&json_errors,
-					json.DEFAULT_SPECIFICATION,
-					context.temp_allocator,
-				); res != nil {
+				if res := json.unmarshal(output, &json_errors, json.DEFAULT_SPECIFICATION, context.temp_allocator);
+				   res != nil {
 					log.errorf("Failed to unmarshal check results: %v, %v", res, string(output))
 					continue
 				}
@@ -648,13 +662,13 @@ check :: proc(mode: Check_Mode, check_paths: []string, buffers: []Check_Buffer, 
 
 @(private = "file")
 start_check_process :: proc(
-	command:     string,
+	command: string,
 	check_paths: []string,
 	collections: []string,
-	overlay:     string,
-	semantics:   string,
-	output:      string,
-	config:      ^common.Config,
+	overlay: string,
+	semantics: string,
+	output: string,
+	config: ^common.Config,
 ) -> (
 	CheckProcess,
 	bool,

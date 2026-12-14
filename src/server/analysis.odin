@@ -76,13 +76,13 @@ recursion_set_clear :: proc(set: ^RecursionSet) {
 }
 
 AstContext :: struct {
-	locals:  LocalStore, //locals all the way to the document position
-	globals: map[string]GlobalExpr,
-	when_expr_map: map[string]When_Expr, //folded from globals, built on first use
-	global_symbol_memo: map[^ast.Expr]SymbolResult, //context-free results of global declarations, keyed by their expression
-	package_docs_memo: map[string]PackageDocs,
+	locals:              LocalStore, //locals all the way to the document position
+	globals:             map[string]GlobalExpr,
+	when_expr_map:       map[string]When_Expr, //folded from globals, built on first use
+	global_symbol_memo:  map[^ast.Expr]SymbolResult, //context-free results of global declarations, keyed by their expression
+	package_docs_memo:   map[string]PackageDocs,
 	when_expr_map_ready: bool,
-	labels:  map[string]^ast.Ident,
+	labels:              map[string]^ast.Ident,
 
 	recursion_map:             RecursionSet,
 	generic_recursion_map:     RecursionSet,
@@ -130,26 +130,26 @@ make_ast_context :: proc(
 ) -> AstContext {
 	ast_context := AstContext {
 		locals = LocalStore {
-			entries     = make([dynamic]LocalEntry, 0, 16, allocator),
+			entries = make([dynamic]LocalEntry, 0, 16, allocator),
 			scope_marks = make([dynamic]int, 0, 8, allocator),
-			heads       = make(map[string]i32, 16, allocator),
+			heads = make(map[string]i32, 16, allocator),
 		},
-		globals                   = make(map[string]GlobalExpr, 0, allocator),
-		labels                    = make(map[string]^ast.Ident, 0, allocator),
-		usings                    = make([dynamic]UsingStatement, allocator),
-		recursion_map             = RecursionSet{allocator = allocator},
-		generic_recursion_map     = RecursionSet{allocator = allocator},
+		globals = make(map[string]GlobalExpr, 0, allocator),
+		labels = make(map[string]^ast.Ident, 0, allocator),
+		usings = make([dynamic]UsingStatement, allocator),
+		recursion_map = RecursionSet{allocator = allocator},
+		generic_recursion_map = RecursionSet{allocator = allocator},
 		call_expr_recursion_cache = make(map[rawptr]SymbolResult, 0, allocator),
-		file                      = file,
-		imports                   = imports,
-		use_locals                = true,
-		use_usings                = true,
-		use_imports               = true,
-		document_package          = package_name,
-		current_package           = package_name,
-		uri                       = uri,
-		fullpath                  = fullpath,
-		allocator                 = allocator,
+		file = file,
+		imports = imports,
+		use_locals = true,
+		use_usings = true,
+		use_imports = true,
+		document_package = package_name,
+		current_package = package_name,
+		uri = uri,
+		fullpath = fullpath,
+		allocator = allocator,
 	}
 
 	add_local_group(&ast_context)
@@ -2386,7 +2386,9 @@ resolve_index_expr :: proc(ast_context: ^AstContext, index_expr: ^ast.Index_Expr
 		if v.ident.name == "string" {
 			u8_ident := new_type(ast.Ident, v.ident.pos, v.ident.end, ast_context.allocator)
 			u8_ident.name = "u8"
-			indexed.value = SymbolBasicValue{ident = u8_ident}
+			indexed.value = SymbolBasicValue {
+				ident = u8_ident,
+			}
 			indexed.name = "u8"
 			return indexed, true
 		}
@@ -2897,7 +2899,8 @@ internal_resolve_type_identifier :: proc(ast_context: ^AstContext, node: ast.Ide
 	}
 
 	if ast_context.use_imports {
-		if imp, ok := lookup_document_import(ast_context, fullpath, node.name); ok && imp.name != ast_context.current_package {
+		if imp, ok := lookup_document_import(ast_context, fullpath, node.name);
+		   ok && imp.name != ast_context.current_package {
 			symbol := Symbol {
 				type  = .Package,
 				pkg   = imp.name,
@@ -3134,7 +3137,10 @@ resolve_global_expr_symbol :: proc(
 		if ast_context.global_symbol_memo == nil {
 			ast_context.global_symbol_memo = make(map[^ast.Expr]SymbolResult, ast_context.allocator)
 		}
-		ast_context.global_symbol_memo[global.expr] = SymbolResult{symbol = symbol, ok = ok}
+		ast_context.global_symbol_memo[global.expr] = SymbolResult {
+			symbol = symbol,
+			ok     = ok,
+		}
 	}
 	return symbol, ok
 }
@@ -3569,7 +3575,8 @@ resolve_implicit_selector_comp_literal :: proc(
 		case SymbolMapValue:
 			for elem in comp_lit.elems {
 				if position_in_node(elem, position_context.position) {
-					if field, ok := elem.derived.(^ast.Field_Value); ok && !position_in_node(field.field, position_context.position) {
+					if field, ok := elem.derived.(^ast.Field_Value);
+					   ok && !position_in_node(field.field, position_context.position) {
 						return resolve_type_expression(ast_context, v.value)
 					}
 					return resolve_type_expression(ast_context, v.key)
@@ -3997,7 +4004,8 @@ resolve_location_identifier :: proc(ast_context: ^AstContext, node: ast.Ident) -
 		return symbol, true
 	}
 
-	if imp, ok := lookup_document_import(ast_context, fullpath, node.name); ok && imp.name != ast_context.current_package {
+	if imp, ok := lookup_document_import(ast_context, fullpath, node.name);
+	   ok && imp.name != ast_context.current_package {
 		symbol := Symbol {
 			type  = .Package,
 			pkg   = imp.name,

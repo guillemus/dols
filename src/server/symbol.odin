@@ -23,7 +23,7 @@ SymbolStructTag :: enum {
 	Is_Simple,
 }
 
-SymbolStructTags :: bit_set[SymbolStructTag; u8]
+SymbolStructTags :: bit_set[SymbolStructTag;u8]
 
 SymbolStructExtra :: struct {
 	unexpanded_usings: []int,
@@ -34,13 +34,13 @@ SymbolStructExtra :: struct {
 	where_clauses:     []^ast.Expr,
 
 	// Extra fields for embedded bit fields via usings
-	backing_types:     map[int]^ast.Expr, // the base type for the bit field
-	bit_sizes:         map[int]^ast.Expr, // the bit size of the bit field field
+	backing_types: map[int]^ast.Expr, // the base type for the bit field
+	bit_sizes:     map[int]^ast.Expr, // the bit size of the bit field field
 
 	// Tag information
-	align:             ^ast.Expr,
-	min_field_align:   ^ast.Expr,
-	max_field_align:   ^ast.Expr,
+	align:           ^ast.Expr,
+	min_field_align: ^ast.Expr,
+	max_field_align: ^ast.Expr,
 }
 
 SymbolStructValue :: struct {
@@ -208,7 +208,7 @@ SymbolBasicValue :: struct {
 	ident: ^ast.Ident,
 }
 
-SymbolLabelValue :: struct{}
+SymbolLabelValue :: struct {}
 
 SymbolBitSetValue :: struct {
 	expr:       ^ast.Expr,
@@ -296,7 +296,7 @@ SymbolFlag :: enum {
 	PolyType,
 }
 
-SymbolFlags :: bit_set[SymbolFlag; u16]
+SymbolFlags :: bit_set[SymbolFlag;u16]
 
 Symbol :: struct {
 	range:       common.Range, //the range of the symbol in the file
@@ -350,14 +350,14 @@ SymbolStructValueBuilder :: struct {
 	where_clauses:     [dynamic]^ast.Expr,
 
 	// Extra fields for embedded bit fields via usings
-	backing_types:     map[int]^ast.Expr,
-	bit_sizes:         map[int]^ast.Expr,
+	backing_types: map[int]^ast.Expr,
+	bit_sizes:     map[int]^ast.Expr,
 
 	// Tag information
-	align:             ^ast.Expr,
-	min_field_align:   ^ast.Expr,
-	max_field_align:   ^ast.Expr,
-	tags:              SymbolStructTags,
+	align:           ^ast.Expr,
+	min_field_align: ^ast.Expr,
+	max_field_align: ^ast.Expr,
+	tags:            SymbolStructTags,
 }
 
 symbol_struct_value_builder_make_none :: proc(allocator := context.allocator) -> SymbolStructValueBuilder {
@@ -496,15 +496,15 @@ to_symbol_struct_value :: proc(b: SymbolStructValueBuilder) -> SymbolStructValue
 		}
 	}
 	return SymbolStructValue {
-		names       = b.names[:],
-		types       = b.types[:],
-		ranges      = b.ranges[:],
-		docs        = b.docs[:],
-		comments    = b.comments[:],
-		usings      = b.usings[:],
+		names = b.names[:],
+		types = b.types[:],
+		ranges = b.ranges[:],
+		docs = b.docs[:],
+		comments = b.comments[:],
+		usings = b.usings[:],
 		from_usings = b.from_usings[:],
-		extra       = extra,
-		tags        = b.tags,
+		extra = extra,
+		tags = b.tags,
 	}
 }
 
@@ -788,7 +788,10 @@ append_objc_ivars :: proc(
 	objc_struct: ObjcStruct,
 	visited: ^map[ObjcStructKey]struct{},
 ) {
-	key := ObjcStructKey{pkg = objc_struct.pkg, name = name}
+	key := ObjcStructKey {
+		pkg  = objc_struct.pkg,
+		name = name,
+	}
 	if key in visited^ {
 		return
 	}
@@ -811,7 +814,7 @@ append_objc_ivars :: proc(
 					append(&b.names, ivar_name)
 					append(&b.types, ivar.types[i])
 					append(&b.ranges, ivar.ranges[i])
-	if i < len(ivar.docs) {
+					if i < len(ivar.docs) {
 						append(&b.docs, ivar.docs[i])
 					} else {
 						append(&b.docs, nil)
@@ -828,10 +831,8 @@ append_objc_ivars :: proc(
 	}
 
 	if objc_struct.superclass != nil {
-		if superclass_name, superclass_pkg, ok := get_objc_struct_reference(
-			objc_struct.superclass,
-			objc_struct.pkg,
-		); ok {
+		if superclass_name, superclass_pkg, ok := get_objc_struct_reference(objc_struct.superclass, objc_struct.pkg);
+		   ok {
 			if pkg, ok := indexer.index.collection.packages[superclass_pkg]; ok {
 				if parent, ok := pkg.objc_structs[superclass_name]; ok {
 					append_objc_ivars(ast_context, b, superclass_name, parent, visited)
@@ -1090,7 +1091,7 @@ free_symbol :: proc(symbol: Symbol, allocator: mem.Allocator) {
 		free_ast(v.key, allocator)
 		free_ast(v.value, allocator)
 	case SymbolUntypedValue:
-		// tok.text borrows parser / interned memory — do NOT free.
+	// tok.text borrows parser / interned memory — do NOT free.
 	case SymbolPackageValue:
 	case SymbolBitFieldValue:
 		delete(v.names, allocator)

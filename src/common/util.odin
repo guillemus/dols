@@ -6,9 +6,9 @@ import "core:log"
 import "core:mem"
 import "core:os"
 import "core:path/filepath"
+import "core:slice"
 import "core:strings"
 import "core:time"
-import "core:slice"
 
 foreign import libc "system:c"
 
@@ -161,7 +161,7 @@ when ODIN_OS == .Darwin || ODIN_OS == .FreeBSD || ODIN_OS == .OpenBSD || ODIN_OS
 				append(
 					dirs_out,
 					Odin_Dir {
-						fullpath          = strings.clone(base_path, context.temp_allocator),
+						fullpath = strings.clone(base_path, context.temp_allocator),
 						modification_time = time.time_to_unix_nano(base_info.modification_time),
 					},
 				)
@@ -179,7 +179,7 @@ when ODIN_OS == .Darwin || ODIN_OS == .FreeBSD || ODIN_OS == .OpenBSD || ODIN_OS
 					append(
 						dirs_out,
 						Odin_Dir {
-							fullpath          = strings.clone(info.fullpath, context.temp_allocator),
+							fullpath = strings.clone(info.fullpath, context.temp_allocator),
 							modification_time = time.time_to_unix_nano(info.modification_time),
 						},
 					)

@@ -115,7 +115,12 @@ get_signature_information :: proc(
 	signature_information := make([dynamic]SignatureInformation, allocator)
 
 	if position_context.call != nil {
-		signature_help.activeParameter = add_proc_signature(&ast_context, &position_context, &signature_information, allocator)
+		signature_help.activeParameter = add_proc_signature(
+			&ast_context,
+			&position_context,
+			&signature_information,
+			allocator,
+		)
 	}
 
 	if config.enable_comp_lit_signature_help {
@@ -126,13 +131,19 @@ get_signature_information :: proc(
 				build_documentation(&ast_context, &symbol, short_signature = false)
 				append(
 					&signature_information,
-					SignatureInformation{label = signature, documentation = write_hover_content(&ast_context, symbol, allocator)},
+					SignatureInformation {
+						label = signature,
+						documentation = write_hover_content(&ast_context, symbol, allocator),
+					},
 				)
 			} else {
 				build_documentation(&ast_context, &symbol, short_signature = false)
 				append(
 					&signature_information,
-					SignatureInformation{label = get_signature(symbol, allocator), documentation = write_markdown_doc(symbol, allocator)},
+					SignatureInformation {
+						label = get_signature(symbol, allocator),
+						documentation = write_markdown_doc(symbol, allocator),
+					},
 				)
 			}
 		}
@@ -205,7 +216,8 @@ add_proc_signature :: proc(
 
 	if value, ok := call.value.(SymbolProcedureValue); ok {
 		add_signature_info(call, value.orig_arg_types, &active_parameter, signature_information, allocator)
-	} else if value, ok := call.value.(SymbolStructValue); ok && struct_poly(value) != nil && struct_poly(value).list != nil {
+	} else if value, ok := call.value.(SymbolStructValue);
+	   ok && struct_poly(value) != nil && struct_poly(value).list != nil {
 		add_signature_info(call, struct_poly(value).list, &active_parameter, signature_information, allocator)
 	} else if value, ok := call.value.(SymbolUnionValue); ok && value.poly != nil && value.poly.list != nil {
 		add_signature_info(call, value.poly.list, &active_parameter, signature_information, allocator)

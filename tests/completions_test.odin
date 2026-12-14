@@ -1222,7 +1222,7 @@ ast_file_private_completion :: proc(t: ^testing.T) {
 @(test)
 ast_file_tag_private_package_completion :: proc(t: ^testing.T) {
 
-	comments := []string{
+	comments := []string {
 		"//+private",
 		"//+private file",
 		"//+build ignore",
@@ -1235,24 +1235,21 @@ ast_file_tag_private_package_completion :: proc(t: ^testing.T) {
 
 	for comment in comments {
 
-		pkg_name                  :: "my_package"
-		pkg_decl                  :: "package "+pkg_name
-		symbol_ignored            :: "symbol_ignored :: proc()"
-		symbol_normal             :: "symbol_normal :: proc()"
-		symbol_ignored_decl       :: symbol_ignored + " {}"
-		symbol_normal_decl        :: symbol_normal + " {}"
-		symbol_ignored_completion :: pkg_name+"."+symbol_ignored
-		symbol_normal_completion  :: pkg_name+"."+symbol_normal
+		pkg_name :: "my_package"
+		pkg_decl :: "package " + pkg_name
+		symbol_ignored :: "symbol_ignored :: proc()"
+		symbol_normal :: "symbol_normal :: proc()"
+		symbol_ignored_decl :: symbol_ignored + " {}"
+		symbol_normal_decl :: symbol_normal + " {}"
+		symbol_ignored_completion :: pkg_name + "." + symbol_ignored
+		symbol_normal_completion :: pkg_name + "." + symbol_normal
 
 		pkg_src_ignored := strings.join({comment, pkg_decl, symbol_ignored_decl}, "\n", context.temp_allocator)
-		pkg_src_normal  := strings.join({pkg_decl, symbol_normal_decl}, "\n", context.temp_allocator)
+		pkg_src_normal := strings.join({pkg_decl, symbol_normal_decl}, "\n", context.temp_allocator)
 
-		pkg := test.Package{
-			pkg = pkg_name,
-			files = {
-				{"ignored.odin", pkg_src_ignored},
-				{"normal.odin", pkg_src_normal},
-			},
+		pkg := test.Package {
+			pkg   = pkg_name,
+			files = {{"ignored.odin", pkg_src_ignored}, {"normal.odin", pkg_src_normal}},
 		}
 
 		source := test.Source {
@@ -1265,17 +1262,14 @@ ast_file_tag_private_package_completion :: proc(t: ^testing.T) {
 			packages = {pkg},
 		}
 
-		test.expect_completion_docs(t, &source, ".",
-			{symbol_normal_completion},
-			{symbol_ignored_completion},
-		)
+		test.expect_completion_docs(t, &source, ".", {symbol_normal_completion}, {symbol_ignored_completion})
 	}
 }
 
 @(test)
 ast_file_tag_private_files_completion :: proc(t: ^testing.T) {
 
-	comments := []string{
+	comments := []string {
 		"//+private file",
 		"//+build ignore",
 		"//+ignore",
@@ -1286,34 +1280,28 @@ ast_file_tag_private_files_completion :: proc(t: ^testing.T) {
 
 	for comment in comments {
 
-		pkg_name                  :: "test"
-		pkg_decl                  :: "package "+pkg_name
-		symbol_ignored            :: "symbol_ignored :: proc()"
-		symbol_normal             :: "symbol_normal :: proc()"
-		symbol_ignored_decl       :: symbol_ignored + " {}"
-		symbol_normal_decl        :: symbol_normal  + " {}"
-		symbol_ignored_completion :: pkg_name+"."+symbol_ignored
-		symbol_normal_completion  :: pkg_name+"."+symbol_normal
+		pkg_name :: "test"
+		pkg_decl :: "package " + pkg_name
+		symbol_ignored :: "symbol_ignored :: proc()"
+		symbol_normal :: "symbol_normal :: proc()"
+		symbol_ignored_decl :: symbol_ignored + " {}"
+		symbol_normal_decl :: symbol_normal + " {}"
+		symbol_ignored_completion :: pkg_name + "." + symbol_ignored
+		symbol_normal_completion :: pkg_name + "." + symbol_normal
 
 		pkg_src_ignored := strings.join({comment, pkg_decl, symbol_ignored_decl}, "\n", context.temp_allocator)
-		pkg_src_normal  := strings.join({pkg_decl, symbol_normal_decl}, "\n", context.temp_allocator)
+		pkg_src_normal := strings.join({pkg_decl, symbol_normal_decl}, "\n", context.temp_allocator)
 
 		source := test.Source {
-			main = pkg_decl+`
+			main  = pkg_decl + `
 				main :: proc() {
 					symbol_{*}
 				}
 			`,
-			files = {
-				{"ignored.odin", pkg_src_ignored},
-				{"noraml.odin", pkg_src_normal},
-			},
+			files = {{"ignored.odin", pkg_src_ignored}, {"noraml.odin", pkg_src_normal}},
 		}
 
-		test.expect_completion_docs(t, &source, ".",
-			{symbol_normal_completion},
-			{symbol_ignored_completion},
-		)
+		test.expect_completion_docs(t, &source, ".", {symbol_normal_completion}, {symbol_ignored_completion})
 	}
 }
 
@@ -4933,9 +4921,7 @@ ast_completion_handle_matching_with_unary :: proc(t: ^testing.T) {
 			do_foo(&f{*})
 		}
 		`,
-		config = {
-			enable_completion_matching = true,
-		},
+		config = {enable_completion_matching = true},
 	}
 	test.expect_completion_insert_text(t, &source, "", {"foo"})
 }
@@ -4953,9 +4939,7 @@ ast_completion_handle_matching_field_with_unary :: proc(t: ^testing.T) {
 			do_foo(foo = &f{*})
 		}
 		`,
-		config = {
-			enable_completion_matching = true,
-		},
+		config = {enable_completion_matching = true},
 	}
 	test.expect_completion_insert_text(t, &source, "", {"foo"})
 }
@@ -5272,7 +5256,7 @@ ast_completion_union_option_with_using :: proc(t: ^testing.T) {
 		},
 	)
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		import "my_package"
 
 		main :: proc() {
@@ -5375,17 +5359,11 @@ ast_completion_global_selector_from_local_scope :: proc(t: ^testing.T) {
 ast_completion_empty_selector_with_ident_newline :: proc(t: ^testing.T) {
 	packages := make([dynamic]test.Package, context.temp_allocator)
 
-	append(
-		&packages,
-		test.Package {
-			pkg = "my_package",
-			source = `package my_package
+	append(&packages, test.Package{pkg = "my_package", source = `package my_package
 		Foo :: struct{}
-		`,
-		},
-	)
+		`})
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		import "my_package"
 
 		main :: proc() {
@@ -5425,7 +5403,7 @@ ast_completion_implicit_selector_binary_expr_proc_call :: proc(t: ^testing.T) {
 		},
 	)
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		import "my_package"
 
 		main :: proc() {
@@ -5547,7 +5525,12 @@ ast_completion_parapoly_struct_with_parapoly_child :: proc(t: ^testing.T) {
 		}
 		`,
 	}
-	test.expect_completion_docs(t, &source, "", {"ChildStruct.GenericParam: test.SomeEnum", "ChildStruct.Something: string"})
+	test.expect_completion_docs(
+		t,
+		&source,
+		"",
+		{"ChildStruct.GenericParam: test.SomeEnum", "ChildStruct.Something: string"},
+	)
 }
 
 @(test)
@@ -5560,14 +5543,9 @@ ast_completion_fake_method_simple :: proc(t: ^testing.T) {
 			n.{*}
 		}
 		`,
-		packages = {
-			{
-				pkg = "methods",
-				source = `package methods
+		packages = {{pkg = "methods", source = `package methods
 		double :: proc(x: int) -> int { return x * 2 }
-		`,
-			},
-		},
+		`}},
 		config = {enable_fake_method = true},
 	}
 	// Should show 'double' as a fake method for int
@@ -5660,8 +5638,8 @@ ast_completion_fake_method_proc_group_with_only_one_proc :: proc(t: ^testing.T) 
 		},
 		config = {enable_fake_method = true},
 	}
-	
-	test.expect_completion_labels(t, &source, ".", {"do_thing", "standalone_method"}, {"do_thing_int" })
+
+	test.expect_completion_labels(t, &source, ".", {"do_thing", "standalone_method"}, {"do_thing_int"})
 }
 
 @(test)
@@ -5816,13 +5794,10 @@ ast_completion_package_docs :: proc(t: ^testing.T) {
 
 	append(
 		&packages,
-		test.Package {
-			pkg = "my_package",
-			source = `// Package docs
+		test.Package{pkg = "my_package", source = `// Package docs
 		package my_package
 		Foo :: struct{}
-		`,
-		},
+		`},
 	)
 
 	source := test.Source {
@@ -5842,16 +5817,10 @@ ast_completion_package_docs :: proc(t: ^testing.T) {
 ast_completion_alias_index_package_completion :: proc(t: ^testing.T) {
 	packages := make([dynamic]test.Package, context.temp_allocator)
 
-	append(
-		&packages,
-		test.Package {
-			pkg = "pkg_a",
-			source = `package pkg_a
+	append(&packages, test.Package{pkg = "pkg_a", source = `package pkg_a
 
 			proc_a::proc(){}
-		`,
-		},
-	)
+		`})
 
 	append(
 		&packages,
@@ -5884,16 +5853,10 @@ ast_completion_alias_index_package_completion :: proc(t: ^testing.T) {
 ast_completion_forward_index_package_completion :: proc(t: ^testing.T) {
 	packages := make([dynamic]test.Package, context.temp_allocator)
 
-	append(
-		&packages,
-		test.Package {
-			pkg = "pkg_a",
-			source = `package pkg_a
+	append(&packages, test.Package{pkg = "pkg_a", source = `package pkg_a
 
 			proc_a::proc(){}
-		`,
-		},
-	)
+		`})
 
 	append(
 		&packages,
@@ -6002,8 +5965,8 @@ ast_for_range_init_not_visible_outside_loop :: proc(t: ^testing.T) {
 
 @(test)
 ast_for_range_init_custom_iterator :: proc(t: ^testing.T) {
-    source := test.Source {
-        main = `package test
+	source := test.Source {
+		main     = `package test
 
         My_Item :: struct {
             value: int,
@@ -6033,10 +5996,10 @@ ast_for_range_init_custom_iterator :: proc(t: ^testing.T) {
             }
         }
         `,
-        packages = {},
-    }
+		packages = {},
+	}
 
-    test.expect_completion_docs(t, &source, ".", {"My_Item.value: int"})
+	test.expect_completion_docs(t, &source, ".", {"My_Item.value: int"})
 }
 
 @(test)
@@ -6102,9 +6065,7 @@ ast_completion_skip_test_procs :: proc(t: ^testing.T) {
 				f{*}
 			}
 		`,
-		config = {
-			completion_exclude_attributes = {"test" = {}}
-		}
+		config = {completion_exclude_attributes = {"test" = {}}},
 	}
 	// completion_exclude_attributes is a map
 	defer delete(source.config.completion_exclude_attributes)
@@ -6191,12 +6152,9 @@ ast_completion_const_value_in_struct_decl :: proc(t: ^testing.T) {
 ast_distinct_selector_array_swizzle_completion :: proc(t: ^testing.T) {
 	packages := make([dynamic]test.Package, context.temp_allocator)
 
-	append(
-		&packages,
-		test.Package{pkg = "mypkg", source = `package mypkg
+	append(&packages, test.Package{pkg = "mypkg", source = `package mypkg
 			Vector4f32 :: [4]f32
-		`},
-	)
+		`})
 
 	source := test.Source {
 		main     = `package main
@@ -6323,7 +6281,7 @@ ast_completion_union_switch_uses_receiver :: proc(t: ^testing.T) {
 @(test)
 ast_completion_chained_generic_alias_field :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		Foo :: struct($T: typeid) {foo: T}
 		Bar :: Foo(f32)
 		Baz :: Bar
@@ -6372,34 +6330,23 @@ ast_completion_soa_ignore_usings_swizzles :: proc(t: ^testing.T) {
 @(test)
 ast_completion_package_alias_from_another_file :: proc(t: ^testing.T) {
 	source := test.Source {
-		files = {
-			{
-				name = "main.odin",
-				source = `package test
+		files    = {
+			{name = "main.odin", source = `package test
 
 				main :: proc() {
 					my_package.{*}
 				}
-				`,
-			},
-			{
-				name = "foo.odin",
-				source = `package test
+				`},
+			{name = "foo.odin", source = `package test
 
 				import "my_package"
 				my_package :: my_package
-				`,
-			},
+				`},
 		},
-		packages = {
-			{
-				pkg = "my_package",
-				source = `package my_package
+		packages = {{pkg = "my_package", source = `package my_package
 
 				bar :: proc() {}
-				`,
-			},
-		},
+				`}},
 	}
 
 	test.expect_completion_docs(t, &source, ".", {"my_package.bar :: proc()"})
@@ -6408,7 +6355,7 @@ ast_completion_package_alias_from_another_file :: proc(t: ^testing.T) {
 @(test)
 ast_completion_labels :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		main :: proc() {
 			foo: for {
 				break f{*}

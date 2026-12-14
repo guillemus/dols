@@ -84,7 +84,11 @@ clone_array :: proc(array: $A/[]^$T, allocator: mem.Allocator, unique_strings: ^
 	return clone_array_in(array, &context_)
 }
 
-clone_dynamic_array :: proc(array: $A/[dynamic]^$T, allocator: mem.Allocator, unique_strings: ^map[string]string) -> []^T {
+clone_dynamic_array :: proc(
+	array: $A/[dynamic]^$T,
+	allocator: mem.Allocator,
+	unique_strings: ^map[string]string,
+) -> []^T {
 	context_ := clone_context_for(allocator, unique_strings)
 	return clone_dynamic_array_in(array, &context_)
 }
@@ -545,10 +549,10 @@ clone_node_in :: proc(node: ^ast.Node, c: ^Clone_Context) -> ^ast.Node {
 			list[i] = tokenizer.Token {
 				text = clone_comment_text(token.text, c),
 				kind = token.kind,
-				pos  = tokenizer.Pos {
-					file   = clone_comment_path(token.pos.file, c),
+				pos = tokenizer.Pos {
+					file = clone_comment_path(token.pos.file, c),
 					offset = token.pos.offset,
-					line   = token.pos.line,
+					line = token.pos.line,
 					column = token.pos.column,
 				},
 			}

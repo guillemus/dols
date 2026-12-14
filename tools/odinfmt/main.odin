@@ -18,14 +18,7 @@ Args :: struct {
 	config: string `usage:"path to a config file"`,
 }
 
-format_file :: proc(
-	filepath: string,
-	config: printer.Config,
-	allocator := context.allocator,
-) -> (
-	string,
-	bool,
-) {
+format_file :: proc(filepath: string, config: printer.Config, allocator := context.allocator) -> (string, bool) {
 	if data, err := os.read_entire_file(filepath, allocator); err == nil {
 		return format.format(filepath, string(data), config, {.Optional_Semicolons}, allocator)
 	} else {
@@ -81,13 +74,7 @@ main :: proc() {
 			append(&data, ..tmp[:r])
 		}
 
-		source, ok := format.format(
-			"<stdin>",
-			string(data[:]),
-			config,
-			{.Optional_Semicolons},
-			arena_allocator,
-		)
+		source, ok := format.format("<stdin>", string(data[:]), config, {.Optional_Semicolons}, arena_allocator)
 
 		if ok {
 			fmt.print(source)

@@ -118,7 +118,7 @@ main :: proc() {
 		"",
 		context.temp_allocator,
 	)
-	params, parse_error := json.parse_string(params_text, parse_integers = true, allocator=context.temp_allocator)
+	params, parse_error := json.parse_string(params_text, parse_integers = true, allocator = context.temp_allocator)
 	if parse_error != .None {
 		testing.expectf(t, false, "failed to parse didChange params: %v: %s", parse_error, params_text)
 		return
@@ -167,7 +167,11 @@ main :: proc() {
 		"",
 		context.temp_allocator,
 	)
-	invalid_params, invalid_parse_error := json.parse_string(invalid_params_text, parse_integers = true, allocator=context.temp_allocator)
+	invalid_params, invalid_parse_error := json.parse_string(
+		invalid_params_text,
+		parse_integers = true,
+		allocator = context.temp_allocator,
+	)
 	if invalid_parse_error != .None {
 		testing.expectf(
 			t,

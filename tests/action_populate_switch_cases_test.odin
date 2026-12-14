@@ -14,7 +14,11 @@ main :: proc() {
 }
 `,
 	}
-	test.expect_action_applied(t, &source, "populate remaining switch cases", `package main
+	test.expect_action_applied(
+		t,
+		&source,
+		"populate remaining switch cases",
+		`package main
 E :: enum { A, B }
 main :: proc() {
 	e: E
@@ -23,7 +27,8 @@ main :: proc() {
 	case .B:
 	}
 }
-`)
+`,
+	)
 }
 
 @(test)
@@ -36,7 +41,11 @@ main :: proc() {
 }
 `,
 	}
-	test.expect_action_applied(t, &source, "populate remaining switch cases", `package main
+	test.expect_action_applied(
+		t,
+		&source,
+		"populate remaining switch cases",
+		`package main
 main :: proc() {
 	u: union {int, string}
 	switch v in u {
@@ -44,7 +53,8 @@ main :: proc() {
 	case string:
 	}
 }
-`)
+`,
+	)
 }
 
 @(test)
@@ -61,7 +71,11 @@ main :: proc() {
 }
 `,
 	}
-	test.expect_action_applied(t, &source, "populate remaining switch cases", `package main
+	test.expect_action_applied(
+		t,
+		&source,
+		"populate remaining switch cases",
+		`package main
 E :: enum { A, B }
 main :: proc() {
 	e: E
@@ -71,5 +85,6 @@ main :: proc() {
 	case .B:
 	}
 }
-`)
+`,
+	)
 }

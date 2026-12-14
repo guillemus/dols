@@ -115,10 +115,14 @@ reference_variables_in_function_parameters :: proc(t: ^testing.T) {
 		`,
 	}
 
-	test.expect_reference_locations(t, &source, {
-		{range = {start = {line = 1, character = 22}, end = {line = 1, character = 23}}},
-		{range = {start = {line = 2, character = 8}, end = {line = 2, character = 9}}},
-	})
+	test.expect_reference_locations(
+		t,
+		&source,
+		{
+			{range = {start = {line = 1, character = 22}, end = {line = 1, character = 23}}},
+			{range = {start = {line = 2, character = 8}, end = {line = 2, character = 9}}},
+		},
+	)
 }
 
 @(test)
@@ -1331,7 +1335,7 @@ ast_reference_struct_field_bitfield_backing_type :: proc(t: ^testing.T) {
 @(test)
 ast_references_comp_lit_map_key :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: struct {
 			a{*}: int,
 		}
@@ -1357,7 +1361,7 @@ ast_references_comp_lit_map_key :: proc(t: ^testing.T) {
 @(test)
 ast_references_comp_lit_map_value :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: struct {
 			a: int,
 		}
@@ -1564,9 +1568,7 @@ ast_references_should_skip_declaration :: proc(t: ^testing.T) {
 		}
 		`,
 	}
-	locations := []common.Location {
-		{range = {start = {line = 4, character = 8}, end = {line = 4, character = 11}}},
-	}
+	locations := []common.Location{{range = {start = {line = 4, character = 8}, end = {line = 4, character = 11}}}}
 
 	test.expect_reference_locations(t, &source, locations, include_declaration = false)
 }
@@ -1627,7 +1629,7 @@ ast_reference_iterator_index_union_switch_case :: proc(t: ^testing.T) {
 }
 
 @(test)
-ast_reference_enum_field_value_reference  :: proc(t: ^testing.T) {
+ast_reference_enum_field_value_reference :: proc(t: ^testing.T) {
 	source := test.Source {
 		main = `package test
 		Foo :: enum {
@@ -1681,9 +1683,7 @@ ast_references_shadowed_variable_unresolved_call :: proc(t: ^testing.T) {
 		`,
 	}
 
-	locations := []common.Location {
-		{range = {start = {line = 6, character = 4}, end = {line = 6, character = 7}}},
-	}
+	locations := []common.Location{{range = {start = {line = 6, character = 4}, end = {line = 6, character = 7}}}}
 
 	test.expect_reference_locations(t, &source, locations[:])
 }
@@ -1716,7 +1716,7 @@ ast_references_labels :: proc(t: ^testing.T) {
 @(test)
 ast_references_many_fields_across_packages :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 
 		import "foo"
 		import "bar"
@@ -1727,16 +1727,13 @@ ast_references_many_fields_across_packages :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {
-			{
-				pkg = "foo",
-				source = `package foo
+			{pkg = "foo", source = `package foo
 				import "../bar"
 
 				Foo :: struct {
 					a: bar.Bar,
 				}
-				`,
-			},
+				`},
 			{
 				pkg = "bar",
 				source = `package bar

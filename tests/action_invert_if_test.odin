@@ -28,7 +28,7 @@ main :: proc() {
 @(test)
 action_invert_if_simple_edit :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	x := 5
@@ -52,7 +52,7 @@ main :: proc() {
 @(test)
 action_invert_if_with_else :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	x := 5
@@ -73,7 +73,7 @@ main :: proc() {
 @(test)
 action_invert_if_with_else_edit :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	x := 5
@@ -100,7 +100,7 @@ main :: proc() {
 @(test)
 action_invert_if_with_init :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	if x{*} := foo(); x < 0 {
@@ -118,7 +118,7 @@ main :: proc() {
 @(test)
 action_invert_if_with_init_edit :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	if x{*} := foo(); x < 0 {
@@ -141,7 +141,7 @@ main :: proc() {
 @(test)
 action_invert_if_not_on_if :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	x :={*} 5
@@ -159,7 +159,7 @@ main :: proc() {
 @(test)
 action_invert_if_inside_of_statement :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	if x != 0 {
@@ -177,7 +177,7 @@ main :: proc() {
 @(test)
 action_invert_if_not_eq :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	if x{*} != 0 {
@@ -200,7 +200,7 @@ main :: proc() {
 @(test)
 action_invert_if_lt :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	if x{*} < 5 {
@@ -223,7 +223,7 @@ main :: proc() {
 @(test)
 action_invert_if_gt :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	if x{*} > 5 {
@@ -246,7 +246,7 @@ main :: proc() {
 @(test)
 action_invert_if_le :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	if x{*} <= 5 {
@@ -269,7 +269,7 @@ main :: proc() {
 @(test)
 action_invert_if_negated :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	if !x{*} {
@@ -292,7 +292,7 @@ main :: proc() {
 @(test)
 action_invert_if_boolean :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	if x{*} {
@@ -315,7 +315,7 @@ main :: proc() {
 @(test)
 action_invert_if_else_if_chain :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	x := something()
@@ -348,7 +348,7 @@ main :: proc() {
 @(test)
 action_invert_if_not_on_else_if :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	x := something()
@@ -372,7 +372,7 @@ main :: proc() {
 @(test)
 action_invert_if_not_on_else :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	x := something()
@@ -394,7 +394,7 @@ main :: proc() {
 @(test)
 action_invert_if_nested_in_else_if_body :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 main :: proc() {
 	x := something()

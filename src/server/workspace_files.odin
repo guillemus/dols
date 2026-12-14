@@ -7,8 +7,8 @@ import "core:mem/virtual"
 import "core:odin/ast"
 import "core:odin/parser"
 import "core:os"
-import path "core:path/slashpath"
 import "core:path/filepath"
+import path "core:path/slashpath"
 import "core:slice"
 import "core:strings"
 import "core:sync"
@@ -116,7 +116,8 @@ workspace_files_invalidate :: proc() {
 workspace_snapshot_discard_stale :: proc() {
 	sync.lock(&workspace_snapshot_mutex)
 	defer sync.unlock(&workspace_snapshot_mutex)
-	if workspace_snapshot.state == .Ready && time.tick_diff(workspace_snapshot.started_at, time.tick_now()) >= WORKSPACE_REVALIDATE_INTERVAL {
+	if workspace_snapshot.state == .Ready &&
+	   time.tick_diff(workspace_snapshot.started_at, time.tick_now()) >= WORKSPACE_REVALIDATE_INTERVAL {
 		workspace_snapshot_clear_locked()
 	}
 }
@@ -130,7 +131,13 @@ workspace_file_cache_init :: proc() {
 }
 
 is_word_byte :: proc(char: u8) -> bool {
-	return ('a' <= char && char <= 'z') || ('A' <= char && char <= 'Z') || ('0' <= char && char <= '9') || char == '_' || char >= 0x80
+	return(
+		('a' <= char && char <= 'z') ||
+		('A' <= char && char <= 'Z') ||
+		('0' <= char && char <= '9') ||
+		char == '_' ||
+		char >= 0x80 \
+	)
 }
 
 target_name_is_word :: proc(name: string) -> bool {
@@ -182,7 +189,8 @@ text_has_word :: proc(text: string, word: string) -> bool {
 @(private = "file")
 skip_space :: proc(source: string, pos: int) -> int {
 	cursor := pos
-	for cursor < len(source) && (source[cursor] == ' ' || source[cursor] == '\t' || source[cursor] == '\r' || source[cursor] == '\n') {
+	for cursor < len(source) &&
+	    (source[cursor] == ' ' || source[cursor] == '\t' || source[cursor] == '\r' || source[cursor] == '\n') {
 		cursor += 1
 	}
 	return cursor
@@ -566,7 +574,12 @@ workspace_file_remove :: proc(fullpath: string) {
 // The workspace folders and exclusions a walk depends on. A change in either makes the next request walk.
 @(private = "file")
 workspace_walk_key :: proc() -> string {
-	parts := make([dynamic]string, 0, len(common.config.workspace_folders) + len(common.config.profile.exclude_path), context.temp_allocator)
+	parts := make(
+		[dynamic]string,
+		0,
+		len(common.config.workspace_folders) + len(common.config.profile.exclude_path),
+		context.temp_allocator,
+	)
 	for workspace in common.config.workspace_folders {
 		append(&parts, workspace.uri)
 	}
@@ -608,13 +621,13 @@ Workspace_Dir_Stat_Task :: struct {
 }
 
 Workspace_File_Stat_Task :: struct {
-	task:        Pool_Task,
-	files:       []^Workspace_File,
-	changed:     [dynamic]^Workspace_File,
-	new_sizes:   [dynamic]i64,
-	new_mtimes:  [dynamic]i64,
-	new_links:   [dynamic]bool,
-	missing:     bool,
+	task:       Pool_Task,
+	files:      []^Workspace_File,
+	changed:    [dynamic]^Workspace_File,
+	new_sizes:  [dynamic]i64,
+	new_mtimes: [dynamic]i64,
+	new_links:  [dynamic]bool,
+	missing:    bool,
 }
 
 @(private = "file")
@@ -694,7 +707,7 @@ workspace_files_revalidate_fast :: proc(walk_key: string) -> bool {
 			start := i * FILE_CHUNK
 			end := min(start + FILE_CHUNK, len(cache.order))
 			file_tasks[i] = Workspace_File_Stat_Task {
-				task  = Pool_Task{run = workspace_file_stat_run},
+				task = Pool_Task{run = workspace_file_stat_run},
 				files = cache.order[start:end],
 			}
 			append(&pool_tasks, &file_tasks[i].task)
@@ -793,7 +806,10 @@ workspace_files_walk :: proc(walk_key: string) {
 
 	dirs := make([dynamic]Workspace_Dir, 0, len(found_dirs), heap)
 	for dir in found_dirs {
-		append(&dirs, Workspace_Dir{fullpath = strings.clone(dir.fullpath, heap), modification_time = dir.modification_time})
+		append(
+			&dirs,
+			Workspace_Dir{fullpath = strings.clone(dir.fullpath, heap), modification_time = dir.modification_time},
+		)
 	}
 
 	cache.walk_generation += 1
@@ -821,7 +837,12 @@ workspace_files_walk :: proc(walk_key: string) {
 		}
 
 		file, known := workspace_file_cache.files[odin_file.fullpath]
-		unchanged := known && file.scanned && !odin_file.is_link && file.size == odin_file.size && file.modification_time == odin_file.modification_time
+		unchanged :=
+			known &&
+			file.scanned &&
+			!odin_file.is_link &&
+			file.size == odin_file.size &&
+			file.modification_time == odin_file.modification_time
 		if !unchanged {
 			if known {
 				workspace_file_clear_scan(file)
@@ -982,7 +1003,10 @@ workspace_snapshot_take :: proc(walk_key: string) -> ([dynamic]^Workspace_File, 
 	}
 
 	snapshot := &workspace_snapshot
-	current := snapshot.epoch == sync.atomic_load(&workspace_files_epoch) && snapshot.walk_key == walk_key && time.tick_diff(snapshot.started_at, time.tick_now()) < WORKSPACE_REVALIDATE_INTERVAL
+	current :=
+		snapshot.epoch == sync.atomic_load(&workspace_files_epoch) &&
+		snapshot.walk_key == walk_key &&
+		time.tick_diff(snapshot.started_at, time.tick_now()) < WORKSPACE_REVALIDATE_INTERVAL
 	files := snapshot.files
 	dirs := snapshot.dirs
 	snapshot.files = {}
@@ -1012,7 +1036,13 @@ workspace_walk_roots :: proc(allocator: runtime.Allocator) -> []string {
 
 // Lists and scans every Odin file under the roots, on a worker. The files are on the heap, in walk order.
 @(private = "file")
-workspace_files_list_scanned :: proc(roots: []string, excludes: []string) -> ([dynamic]^Workspace_File, [dynamic]Workspace_Dir) {
+workspace_files_list_scanned :: proc(
+	roots: []string,
+	excludes: []string,
+) -> (
+	[dynamic]^Workspace_File,
+	[dynamic]Workspace_Dir,
+) {
 	heap := runtime.heap_allocator()
 
 	found := make([dynamic]common.Odin_File, context.temp_allocator)
@@ -1023,7 +1053,10 @@ workspace_files_list_scanned :: proc(roots: []string, excludes: []string) -> ([d
 
 	dirs := make([dynamic]Workspace_Dir, 0, len(found_dirs), heap)
 	for dir in found_dirs {
-		append(&dirs, Workspace_Dir{fullpath = strings.clone(dir.fullpath, heap), modification_time = dir.modification_time})
+		append(
+			&dirs,
+			Workspace_Dir{fullpath = strings.clone(dir.fullpath, heap), modification_time = dir.modification_time},
+		)
 	}
 
 	files := make([dynamic]^Workspace_File, 0, len(found), heap)
@@ -1081,7 +1114,12 @@ workspace_file_free :: proc(file: ^Workspace_File) {
 
 // Makes the walk's file list the cache's, keeping the cached files that did not change.
 @(private = "file")
-workspace_files_adopt :: proc(snapshot_files: [dynamic]^Workspace_File, snapshot_dirs: [dynamic]Workspace_Dir, walk_key: string, epoch: int) {
+workspace_files_adopt :: proc(
+	snapshot_files: [dynamic]^Workspace_File,
+	snapshot_dirs: [dynamic]Workspace_Dir,
+	walk_key: string,
+	epoch: int,
+) {
 	cache := &workspace_file_cache
 
 	cache.walk_generation += 1
@@ -1091,7 +1129,11 @@ workspace_files_adopt :: proc(snapshot_files: [dynamic]^Workspace_File, snapshot
 	for snapshot_file in snapshot_files {
 		file := snapshot_file
 		existing, known := cache.files[file.fullpath]
-		if known && existing.scanned && !file.is_link && existing.size == file.size && existing.modification_time == file.modification_time {
+		if known &&
+		   existing.scanned &&
+		   !file.is_link &&
+		   existing.size == file.size &&
+		   existing.modification_time == file.modification_time {
 			workspace_file_free(file)
 			file = existing
 		} else {
@@ -1119,7 +1161,12 @@ workspace_files_adopt :: proc(snapshot_files: [dynamic]^Workspace_File, snapshot
 }
 
 @(private = "file")
-workspace_walk_finish :: proc(order: [dynamic]^Workspace_File, dirs: [dynamic]Workspace_Dir, walk_key: string, epoch: int) {
+workspace_walk_finish :: proc(
+	order: [dynamic]^Workspace_File,
+	dirs: [dynamic]Workspace_Dir,
+	walk_key: string,
+	epoch: int,
+) {
 	cache := &workspace_file_cache
 	heap := runtime.heap_allocator()
 

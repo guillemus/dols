@@ -129,11 +129,7 @@ semantic_tokens_to_response_params :: proc(tokens: []SemanticToken) -> SemanticT
 	return {data = (cast([^]u32)raw_data(tokens))[:len(tokens) * 5]}
 }
 
-get_semantic_tokens :: proc(
-	document: ^Document,
-	range: common.Range,
-	symbols: SymbolAndNodeMap,
-) -> []SemanticToken {
+get_semantic_tokens :: proc(document: ^Document, range: common.Range, symbols: SymbolAndNodeMap) -> []SemanticToken {
 	spall.trace(#procedure, document.fullpath)
 
 	semantics: ^Semantics_File

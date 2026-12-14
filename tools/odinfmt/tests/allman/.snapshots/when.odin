@@ -1,13 +1,9 @@
 package allman
 
-main :: proc()
-{
+main :: proc() {
 	TEST_BOOL := false
 
-	when TEST_BOOL
-	{
-	}
-	else
-	{
+	when TEST_BOOL {
+	} else {
 	}
 }

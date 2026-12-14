@@ -209,7 +209,7 @@ source_organize_imports :: proc(
 	insert_col := 0
 
 	if config.enable_add_import_to_bottom {
-		most_bottom_line, _ := find_most_bottom_line_number(ast_context) 
+		most_bottom_line, _ := find_most_bottom_line_number(ast_context)
 		most_bottom_line -= 1 //go to zero based indexing
 		insert_line = max(most_bottom_line, pkg_line)
 	}

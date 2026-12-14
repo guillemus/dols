@@ -13,8 +13,8 @@ import "core:unicode/utf8"
 import "src:spall"
 
 Uri :: struct {
-	uri:         string,
-	path:        string,
+	uri:  string,
+	path: string,
 }
 
 //Note(Daniel, This is an extremely incomplete uri parser and for now ignores fragment and query and only handles file schema)
@@ -106,7 +106,8 @@ file_info :: proc(path: string) -> ^File_Info {
 	slot := (uintptr(raw_data(path)) >> 4 ~ uintptr(len(path))) % FILE_INFO_RECENT_COUNT
 
 	recent := file_info_recent[slot]
-	if recent != nil && ((raw_data(recent.path) == raw_data(path) && len(recent.path) == len(path)) || recent.path == path) {
+	if recent != nil &&
+	   ((raw_data(recent.path) == raw_data(path) && len(recent.path) == len(path)) || recent.path == path) {
 		return recent
 	}
 

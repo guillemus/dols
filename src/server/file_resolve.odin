@@ -1,8 +1,8 @@
 package server
 
 import "base:runtime"
-import "core:odin/ast"
 import "core:mem"
+import "core:odin/ast"
 import "core:odin/tokenizer"
 import "core:strings"
 
@@ -41,7 +41,10 @@ resolve_entire_file :: proc(document: ^Document) -> (symbols: SymbolAndNodeMap) 
 resolve_entire_file_cancellable :: proc(
 	document: ^Document,
 	should_cancel: ResolveCancelProc,
-) -> (SymbolAndNodeMap, bool) {
+) -> (
+	SymbolAndNodeMap,
+	bool,
+) {
 	return resolve_entire_file_internal(document, should_cancel)
 }
 
@@ -49,7 +52,10 @@ resolve_entire_file_cancellable :: proc(
 resolve_entire_file_internal :: proc(
 	document: ^Document,
 	should_cancel: ResolveCancelProc,
-) -> (symbols: SymbolAndNodeMap, completed: bool) {
+) -> (
+	symbols: SymbolAndNodeMap,
+	completed: bool,
+) {
 	spall.trace(#procedure, document.fullpath)
 
 	assert(document.client_owned, #procedure + " should only be called for open documents")
@@ -155,12 +161,14 @@ resolve_document_decl :: proc(
 
 // Should only be called when resolving references
 resolve_entire_file_for_references :: proc(
-	document:     ^Document,
-	allocator:    runtime.Allocator,
-	flag:         ResolveReferenceFlag,
-	target_name:  string,
+	document: ^Document,
+	allocator: runtime.Allocator,
+	flag: ResolveReferenceFlag,
+	target_name: string,
 	needed_decls: []bool,
-) -> (symbols: SymbolAndNodeMap) {
+) -> (
+	symbols: SymbolAndNodeMap,
+) {
 	spall.trace(#procedure, document.fullpath)
 
 	ast_context := make_ast_context(
@@ -687,10 +695,7 @@ resolve_node :: proc(node: ^ast.Node, data: ^FileResolveData) {
 						name,
 						Symbol {
 							range = common.get_token_range(name, string(data.document.text)),
-							uri = strings.clone(
-								common.file_uri(field.pos.file),
-								data.ast_context.allocator,
-							),
+							uri = strings.clone(common.file_uri(field.pos.file), data.ast_context.allocator),
 						},
 					)
 				}
@@ -811,11 +816,19 @@ add_label :: proc(label: ^ast.Expr, data: ^FileResolveData) {
 @(private = "file")
 symbols_store :: proc(data: ^FileResolveData, key: uintptr, node: ^ast.Node, symbol: Symbol) {
 	symbol_ptr, _ := mem.new_clone(symbol, data.ast_context.allocator)
-	data.symbols[key] = SymbolAndNode{node = node, symbol = symbol_ptr}
+	data.symbols[key] = SymbolAndNode {
+		node   = node,
+		symbol = symbol_ptr,
+	}
 }
 
 @(private = "file")
-symbols_store_unresolved :: proc(data: ^FileResolveData, key: uintptr, node: ^ast.Node, is_selector_expression_unresolved: bool) {
+symbols_store_unresolved :: proc(
+	data: ^FileResolveData,
+	key: uintptr,
+	node: ^ast.Node,
+	is_selector_expression_unresolved: bool,
+) {
 	symbol_ptr, _ := mem.new(Symbol, data.ast_context.allocator)
 	data.symbols[key] = SymbolAndNode {
 		node                              = node,

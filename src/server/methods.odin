@@ -75,24 +75,36 @@ append_method_completion :: proc(
 			)
 		}
 	} else {
-		seen := make(map[^ast.Expr]struct {}, context.temp_allocator)
-		seen_objc := make(map[ObjcStructKey]struct {}, context.temp_allocator)
+		seen := make(map[^ast.Expr]struct{}, context.temp_allocator)
+		seen_objc := make(map[ObjcStructKey]struct{}, context.temp_allocator)
 		seen[selector_symbol.type_expr] = {}
-		_collect_type_methods(ast_context, selector_symbol, position_context, results, receiver, remove_edit, &seen, &seen_objc)
+		_collect_type_methods(
+			ast_context,
+			selector_symbol,
+			position_context,
+			results,
+			receiver,
+			remove_edit,
+			&seen,
+			&seen_objc,
+		)
 	}
 
-	_collect_type_methods :: proc (
-		ast_context:      ^AstContext,
-		symbol:           Symbol,
+	_collect_type_methods :: proc(
+		ast_context: ^AstContext,
+		symbol: Symbol,
 		position_context: ^DocumentPositionContext,
-		results:          ^[dynamic]CompletionResult,
-		receiver:         string,
-		remove_edit:      []TextEdit,
-		seen:             ^map[^ast.Expr]struct {},
-		seen_objc:        ^map[ObjcStructKey]struct {},
+		results: ^[dynamic]CompletionResult,
+		receiver: string,
+		remove_edit: []TextEdit,
+		seen: ^map[^ast.Expr]struct{},
+		seen_objc: ^map[ObjcStructKey]struct{},
 	) {
 		if .ObjC in symbol.flags {
-			key := ObjcStructKey{pkg = symbol.pkg, name = symbol.name}
+			key := ObjcStructKey {
+				pkg  = symbol.pkg,
+				name = symbol.name,
+			}
 			if key in seen_objc^ do return
 			seen_objc[key] = {}
 		}
@@ -102,15 +114,7 @@ append_method_completion :: proc(
 			// For typed values, check if it's a builtin type
 			pkg  = symbol.pkg if !is_builtin_type_name(symbol.name) else "$builtin",
 		}
-		collect_methods(
-			ast_context,
-			position_context,
-			method,
-			symbol.pointers,
-			receiver,
-			remove_edit,
-			results,
-		)
+		collect_methods(ast_context, position_context, method, symbol.pointers, receiver, remove_edit, results)
 
 		if struct_value, is_struct := symbol.value.(SymbolStructValue); is_struct {
 			// Handle using fields in structs
@@ -213,10 +217,7 @@ add_proc_method_completion :: proc(
 		return
 	}
 
-	first_arg_pointers, receiver_ok := get_method_receiver_pointers(
-		ast_context,
-		value.arg_types[0].type,
-	)
+	first_arg_pointers, receiver_ok := get_method_receiver_pointers(ast_context, value.arg_types[0].type)
 	if !receiver_ok do return
 
 	references, dereferences := compute_pointer_adjustments(first_arg_pointers, pointers)
@@ -277,10 +278,7 @@ add_proc_group_method_completion :: proc(
 		return
 	}
 
-	first_arg_pointers, receiver_ok := get_method_receiver_pointers(
-		ast_context,
-		member_proc.arg_types[0].type,
-	)
+	first_arg_pointers, receiver_ok := get_method_receiver_pointers(ast_context, member_proc.arg_types[0].type)
 	if !receiver_ok do return
 
 	references, dereferences := compute_pointer_adjustments(first_arg_pointers, pointers)

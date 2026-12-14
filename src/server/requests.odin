@@ -78,9 +78,9 @@ requests_head: int // requests before this index have been handled or dropped
 deletings: [dynamic]RequestId // ids from $/cancelRequest, heap allocated, guarded by requests_mutex
 request_arena_pool: [dynamic]^virtual.Arena // guarded by requests_mutex
 
-request_sequence:                int
+request_sequence: int
 latest_document_change_sequence: int
-active_request_sequence:         int
+active_request_sequence: int
 
 thread_request_main :: proc(data: rawptr) {
 	spall.thread("request")
@@ -494,7 +494,10 @@ request_pop :: proc(writer: ^Writer, coalesce_uri: Maybe(string) = nil) -> (Requ
 
 	for request in dropped {
 		send_error(
-			make_response_message_error(id = request.id, error = ResponseError{code = request.drop_error, message = ""}),
+			make_response_message_error(
+				id = request.id,
+				error = ResponseError{code = request.drop_error, message = ""},
+			),
 			writer,
 		)
 	}
@@ -536,7 +539,10 @@ request_drop_locked :: proc(dropped: ^[dynamic]Request) {
 			continue
 		}
 
-		key := Request_Key{method = request.method, document_uri = request.document_uri}
+		key := Request_Key {
+			method       = request.method,
+			document_uri = request.document_uri,
+		}
 		if key in newer_seen {
 			request.dropped = true
 			request.drop_error = .ContentModified
@@ -575,8 +581,11 @@ call :: proc(value: json.Value, id: RequestId, writer: ^Writer, config: ^common.
 	if !ok {
 		log.errorf("Failed to find method: %#v", root)
 		// nil id == notification - do not respond
-		if id != nil  {
-			response := make_response_message_error(id = id, error = ResponseError{code = .MethodNotFound, message = ""})
+		if id != nil {
+			response := make_response_message_error(
+				id = id,
+				error = ResponseError{code = .MethodNotFound, message = ""},
+			)
 			send_error(response, writer)
 		}
 		return
@@ -585,11 +594,11 @@ call :: proc(value: json.Value, id: RequestId, writer: ^Writer, config: ^common.
 	if fn, ok := call_map[method]; !ok {
 		// nil id == notification - do not respond
 		if id != nil {
-		response := make_response_message_error(
-			id = id,
-			error = ResponseError{code = .MethodNotFound, message = ""},
-		)
-		send_error(response, writer)
+			response := make_response_message_error(
+				id = id,
+				error = ResponseError{code = .MethodNotFound, message = ""},
+			)
+			send_error(response, writer)
 		}
 	} else {
 		params := root["params"]
@@ -645,7 +654,8 @@ read_ols_initialize_options :: proc(config: ^common.Config, ols_config: OlsConfi
 	config.enable_auto_import = ols_config.enable_auto_import.(bool) or_else config.enable_auto_import
 	config.enable_auto_import_skip_hidden_paths =
 		ols_config.enable_auto_import_skip_hidden_paths.(bool) or_else config.enable_auto_import_skip_hidden_paths
-	config.enable_add_import_to_bottom = ols_config.enable_add_import_to_bottom.(bool) or_else config.enable_add_import_to_bottom
+	config.enable_add_import_to_bottom =
+		ols_config.enable_add_import_to_bottom.(bool) or_else config.enable_add_import_to_bottom
 
 	config.enable_checker_only_saved =
 		ols_config.enable_checker_only_saved.(bool) or_else config.enable_checker_only_saved
@@ -653,8 +663,9 @@ read_ols_initialize_options :: proc(config: ^common.Config, ols_config: OlsConfi
 	config.enable_checker_workspace_diagnostics =
 		ols_config.enable_checker_workspace_diagnostics.(bool) or_else config.enable_checker_workspace_diagnostics
 
-	config.enable_checker_on_change = ols_config.enable_checker_on_change.(bool) or_else config.enable_checker_on_change
-	config.checker_on_change_delay  = ols_config.checker_on_change_delay.(int)   or_else config.checker_on_change_delay
+	config.enable_checker_on_change =
+		ols_config.enable_checker_on_change.(bool) or_else config.enable_checker_on_change
+	config.checker_on_change_delay = ols_config.checker_on_change_delay.(int) or_else config.checker_on_change_delay
 
 	config.enable_compiler_semantics =
 		ols_config.enable_compiler_semantics.(bool) or_else config.enable_compiler_semantics
@@ -1095,7 +1106,10 @@ request_initialize :: proc(
 				hoverProvider = config.enable_hover,
 				documentFormattingProvider = config.enable_format,
 				documentLinkProvider = {resolveProvider = false},
-				codeActionProvider = {resolveProvider = false, codeActionKinds = {"refactor.rewrite", "source.organizeImports"}},
+				codeActionProvider = {
+					resolveProvider = false,
+					codeActionKinds = {"refactor.rewrite", "source.organizeImports"},
+				},
 			},
 		},
 		id = id,
@@ -1706,7 +1720,11 @@ request_semantic_token_range :: proc(
 	tokens_params: SemanticTokensResponseParams
 
 	if config.enable_semantic_tokens {
-		tokens, completed := document_semantic_tokens(document, semantic_params.range, semantic_tokens_request_is_stale)
+		tokens, completed := document_semantic_tokens(
+			document,
+			semantic_params.range,
+			semantic_tokens_request_is_stale,
+		)
 		if !completed {
 			return .RequestCancelled
 		}
@@ -2183,4 +2201,3 @@ request_workspace_symbols :: proc(
 request_noop :: proc(params: json.Value, id: RequestId, config: ^common.Config, writer: ^Writer) -> common.Error {
 	return .None
 }
-

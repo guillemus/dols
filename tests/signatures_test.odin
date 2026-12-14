@@ -53,11 +53,7 @@ ast_simple_proc_signature :: proc(t: ^testing.T) {
 		packages = {},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"test.cool_function :: proc(a: int)"},
-	)
+	test.expect_signature_labels(t, &source, {"test.cool_function :: proc(a: int)"})
 }
 
 @(test)
@@ -74,11 +70,7 @@ ast_default_assignment_proc_signature :: proc(t: ^testing.T) {
 		packages = {},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"test.cool_function :: proc(a: int, b := context.allocator)"},
-	)
+	test.expect_signature_labels(t, &source, {"test.cool_function :: proc(a: int, b := context.allocator)"})
 }
 
 @(test)
@@ -209,10 +201,7 @@ ast_proc_group_signature_empty_call :: proc(t: ^testing.T) {
 	test.expect_signature_labels(
 		t,
 		&source,
-		{
-			"test.int_function :: proc(a: int)",
-			"test.bool_function :: proc(a: bool)",
-		},
+		{"test.int_function :: proc(a: int)", "test.bool_function :: proc(a: bool)"},
 	)
 }
 
@@ -264,11 +253,7 @@ ast_proc_group_signature_basic_types :: proc(t: ^testing.T) {
 		packages = {},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"test.int_function :: proc(a: int, b: bool, c: int)"},
-	)
+	test.expect_signature_labels(t, &source, {"test.int_function :: proc(a: int, b: bool, c: int)"})
 }
 
 
@@ -300,11 +285,7 @@ ast_proc_group_signature_distinct_basic_types :: proc(t: ^testing.T) {
 		packages = {},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"test.distinct_function :: proc(a: My_Int, c: int)"},
-	)
+	test.expect_signature_labels(t, &source, {"test.distinct_function :: proc(a: My_Int, c: int)"})
 }
 
 @(test)
@@ -344,11 +325,7 @@ ast_proc_group_signature_struct :: proc(t: ^testing.T) {
 		packages = {},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"test.struct_function :: proc(a: int, b: My_Struct, c: int)"},
-	)
+	test.expect_signature_labels(t, &source, {"test.struct_function :: proc(a: int, b: My_Struct, c: int)"})
 }
 
 @(test)
@@ -379,11 +356,7 @@ index_simple_signature :: proc(t: ^testing.T) {
 		packages = packages[:],
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"my_package.my_function :: proc(a: int, b := context.allocator)"},
-	)
+	test.expect_signature_labels(t, &source, {"my_package.my_function :: proc(a: int, b := context.allocator)"})
 }
 
 @(test)
@@ -397,11 +370,7 @@ ast_index_builtin_len_proc :: proc(t: ^testing.T) {
 		packages = {},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"len :: proc(array: Array_Type) -> int"},
-	)
+	test.expect_signature_labels(t, &source, {"len :: proc(array: Array_Type) -> int"})
 }
 
 @(test)
@@ -489,11 +458,7 @@ index_variable_pointer_signature :: proc(t: ^testing.T) {
 		packages = packages[:],
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"my_package.My_Fun :: proc(a: int)"},
-	)
+	test.expect_signature_labels(t, &source, {"my_package.My_Fun :: proc(a: int)"})
 }
 
 @(test)
@@ -512,11 +477,7 @@ shared_value_decl_type_signature :: proc(t: ^testing.T) {
 		packages = {},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"test.my_function :: proc(a: int, b: int)"},
-	)
+	test.expect_signature_labels(t, &source, {"test.my_function :: proc(a: int, b: int)"})
 }
 
 @(test)
@@ -554,17 +515,13 @@ proc_signature_move_outside :: proc(t: ^testing.T) {
 		packages = {},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"test.my_cool_function :: proc(aa: int, ba: int, c: int)"},
-	)
+	test.expect_signature_labels(t, &source, {"test.my_cool_function :: proc(aa: int, ba: int, c: int)"})
 }
 
 @(test)
 signature_comp_lit_struct :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: struct {
 			a: int,
 			b: string,
@@ -577,22 +534,16 @@ signature_comp_lit_struct :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_comp_lit_signature_help = true,
-		}
+		config = {enable_comp_lit_signature_help = true},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"test.Foo :: struct {\n\ta: int,\n\tb: string,\n}"},
-	)
+	test.expect_signature_labels(t, &source, {"test.Foo :: struct {\n\ta: int,\n\tb: string,\n}"})
 }
 
 @(test)
 signature_comp_lit_struct_pre_declared :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: struct {
 			a: int, // comment for a
 			b: string,
@@ -606,22 +557,16 @@ signature_comp_lit_struct_pre_declared :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_comp_lit_signature_help = true,
-		}
+		config = {enable_comp_lit_signature_help = true},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"test.Foo :: struct {\n\ta: int, // comment for a\n\tb: string,\n}"},
-	)
+	test.expect_signature_labels(t, &source, {"test.Foo :: struct {\n\ta: int, // comment for a\n\tb: string,\n}"})
 }
 
 @(test)
 signature_comp_lit_bit_set :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: struct {
 			A,
 			B,
@@ -637,55 +582,37 @@ signature_comp_lit_bit_set :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_comp_lit_signature_help = true,
-		}
+		config = {enable_comp_lit_signature_help = true},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"test.Bar :: bit_set[Foo]"},
-	)
+	test.expect_signature_labels(t, &source, {"test.Bar :: bit_set[Foo]"})
 }
 
 @(test)
 signature_comp_lit_struct_field_after_comma :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: struct {
 			A,{*}
 			B,
 		}
 		`,
-		config = {
-			enable_comp_lit_signature_help = true,
-		}
+		config = {enable_comp_lit_signature_help = true},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{},
-	)
+	test.expect_signature_labels(t, &source, {})
 }
 
 @(test)
 signature_comp_lit_proc_field_after_comma :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		foo :: proc(a, b,{*}: int) {}
 		`,
-		config = {
-			enable_comp_lit_signature_help = true,
-		}
+		config = {enable_comp_lit_signature_help = true},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{},
-	)
+	test.expect_signature_labels(t, &source, {})
 }
 
 @(test)
@@ -701,12 +628,7 @@ signature_string_param_with_comma :: proc(t: ^testing.T) {
 		packages = {},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"test.foo :: proc(s: string, i: int)"},
-		expected_active_parameter = 0,
-	)
+	test.expect_signature_labels(t, &source, {"test.foo :: proc(s: string, i: int)"}, expected_active_parameter = 0)
 }
 
 @(test)
@@ -722,12 +644,7 @@ signature_empty_param :: proc(t: ^testing.T) {
 		packages = {},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"test.foo :: proc(s: string, i: int)"},
-		expected_active_parameter = 1,
-	)
+	test.expect_signature_labels(t, &source, {"test.foo :: proc(s: string, i: int)"}, expected_active_parameter = 1)
 }
 
 @(test)
@@ -771,12 +688,7 @@ signature_proc_overload :: proc(t: ^testing.T) {
 		packages = {},
 	}
 
-	test.expect_signature_labels(
-		t,
-		&source,
-		{"test.bar2 :: proc(i: int, foo: Foo)"},
-		expected_active_parameter = 1,
-	)
+	test.expect_signature_labels(t, &source, {"test.bar2 :: proc(i: int, foo: Foo)"}, expected_active_parameter = 1)
 }
 
 @(test)

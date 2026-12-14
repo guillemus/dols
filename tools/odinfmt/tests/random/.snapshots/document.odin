@@ -95,11 +95,7 @@ newline :: proc(amount: int, allocator := context.allocator) -> ^Document {
 	return document
 }
 
-nest :: proc(
-	level: int,
-	nested_document: ^Document,
-	allocator := context.allocator,
-) -> ^Document {
+nest :: proc(level: int, nested_document: ^Document, allocator := context.allocator) -> ^Document {
 	document := new(Document, allocator)
 	document^ = Document_Nest {
 		indentation = level,
@@ -123,11 +119,7 @@ nest_if_break :: proc(
 	return document
 }
 
-hang :: proc(
-	align: int,
-	hanged_document: ^Document,
-	allocator := context.allocator,
-) -> ^Document {
+hang :: proc(align: int, hanged_document: ^Document, allocator := context.allocator) -> ^Document {
 	document := new(Document, allocator)
 	document^ = Document_Nest {
 		alignment = align,
@@ -136,10 +128,7 @@ hang :: proc(
 	return document
 }
 
-enforce_fit :: proc(
-	fitted_document: ^Document,
-	allocator := context.allocator,
-) -> ^Document {
+enforce_fit :: proc(fitted_document: ^Document, allocator := context.allocator) -> ^Document {
 	document := new(Document, allocator)
 	document^ = Document_Group {
 		document = fitted_document,
@@ -148,10 +137,7 @@ enforce_fit :: proc(
 	return document
 }
 
-enforce_break :: proc(
-	fitted_document: ^Document,
-	allocator := context.allocator,
-) -> ^Document {
+enforce_break :: proc(fitted_document: ^Document, allocator := context.allocator) -> ^Document {
 	document := new(Document, allocator)
 	document^ = Document_Group {
 		document = fitted_document,
@@ -160,10 +146,7 @@ enforce_break :: proc(
 	return document
 }
 
-align :: proc(
-	aligned_document: ^Document,
-	allocator := context.allocator,
-) -> ^Document {
+align :: proc(aligned_document: ^Document, allocator := context.allocator) -> ^Document {
 	document := new(Document, allocator)
 	document^ = Document_Align {
 		document = aligned_document,
@@ -179,11 +162,7 @@ if_break :: proc(value: string, allocator := context.allocator) -> ^Document {
 	return document
 }
 
-break_with :: proc(
-	value: string,
-	newline := true,
-	allocator := context.allocator,
-) -> ^Document {
+break_with :: proc(value: string, newline := true, allocator := context.allocator) -> ^Document {
 	document := new(Document, allocator)
 	document^ = Document_Break {
 		value   = value,
@@ -213,11 +192,7 @@ group :: proc(
 	return document
 }
 
-cons :: proc(
-	lhs: ^Document,
-	rhs: ^Document,
-	allocator := context.allocator,
-) -> ^Document {
+cons :: proc(lhs: ^Document, rhs: ^Document, allocator := context.allocator) -> ^Document {
 	document := new(Document, allocator)
 	document^ = Document_Cons {
 		lhs = lhs,
@@ -226,11 +201,7 @@ cons :: proc(
 	return document
 }
 
-cons_with_opl :: proc(
-	lhs: ^Document,
-	rhs: ^Document,
-	allocator := context.allocator,
-) -> ^Document {
+cons_with_opl :: proc(lhs: ^Document, rhs: ^Document, allocator := context.allocator) -> ^Document {
 	if _, ok := lhs.(Document_Nil); ok {
 		return rhs
 	}
@@ -242,11 +213,7 @@ cons_with_opl :: proc(
 	return cons(lhs, cons(break_with_space(allocator), rhs), allocator)
 }
 
-cons_with_nopl :: proc(
-	lhs: ^Document,
-	rhs: ^Document,
-	allocator := context.allocator,
-) -> ^Document {
+cons_with_nopl :: proc(lhs: ^Document, rhs: ^Document, allocator := context.allocator) -> ^Document {
 	if _, ok := lhs.(Document_Nil); ok {
 		return rhs
 	}
@@ -293,31 +260,16 @@ fits :: proc(width: int, list: ^[dynamic]Tuple) -> bool {
 		case Document_Cons:
 			append(
 				list,
-				Tuple {
-					indentation = data.indentation,
-					mode = data.mode,
-					document = v.rhs,
-					alignment = data.alignment,
-				},
+				Tuple{indentation = data.indentation, mode = data.mode, document = v.rhs, alignment = data.alignment},
 			)
 			append(
 				list,
-				Tuple {
-					indentation = data.indentation,
-					mode = data.mode,
-					document = v.lhs,
-					alignment = data.alignment,
-				},
+				Tuple{indentation = data.indentation, mode = data.mode, document = v.lhs, alignment = data.alignment},
 			)
 		case Document_Align:
 			append(
 				list,
-				Tuple {
-					indentation = 0,
-					mode = data.mode,
-					document = v.document,
-					alignment = start_width - width,
-				},
+				Tuple{indentation = 0, mode = data.mode, document = v.document, alignment = start_width - width},
 			)
 		case Document_Nest:
 			append(
@@ -379,13 +331,7 @@ fits :: proc(width: int, list: ^[dynamic]Tuple) -> bool {
 	return width > 0
 }
 
-format_newline :: proc(
-	indentation: int,
-	alignment: int,
-	consumed: ^int,
-	builder: ^strings.Builder,
-	p: ^Printer,
-) {
+format_newline :: proc(indentation: int, alignment: int, consumed: ^int, builder: ^strings.Builder, p: ^Printer) {
 	strings.write_string(builder, p.newline)
 	for i := 0; i < indentation; i += 1 {
 		strings.write_string(builder, p.indentation)
@@ -397,12 +343,7 @@ format_newline :: proc(
 	consumed^ = indentation * p.indentation_width + alignment
 }
 
-format :: proc(
-	width: int,
-	list: ^[dynamic]Tuple,
-	builder: ^strings.Builder,
-	p: ^Printer,
-) {
+format :: proc(width: int, list: ^[dynamic]Tuple, builder: ^strings.Builder, p: ^Printer) {
 	assert(list != nil)
 	assert(builder != nil)
 
@@ -424,27 +365,16 @@ format :: proc(
 				for i := 0; i < data.alignment; i += 1 {
 					strings.write_string(builder, " ")
 				}
-				consumed =
-					data.indentation * p.indentation_width + data.alignment
+				consumed = data.indentation * p.indentation_width + data.alignment
 			}
 		case Document_Cons:
 			append(
 				list,
-				Tuple {
-					indentation = data.indentation,
-					mode = data.mode,
-					document = v.rhs,
-					alignment = data.alignment,
-				},
+				Tuple{indentation = data.indentation, mode = data.mode, document = v.rhs, alignment = data.alignment},
 			)
 			append(
 				list,
-				Tuple {
-					indentation = data.indentation,
-					mode = data.mode,
-					document = v.lhs,
-					alignment = data.alignment,
-				},
+				Tuple{indentation = data.indentation, mode = data.mode, document = v.lhs, alignment = data.alignment},
 			)
 		case Document_Nest:
 			append(
@@ -457,27 +387,13 @@ format :: proc(
 				},
 			)
 		case Document_Align:
-			append(
-				list,
-				Tuple {
-					indentation = 0,
-					mode = data.mode,
-					document = v.document,
-					alignment = consumed,
-				},
-			)
+			append(list, Tuple{indentation = 0, mode = data.mode, document = v.document, alignment = consumed})
 		case Document_Text:
 			strings.write_string(builder, v.value)
 			consumed += len(v.value)
 		case Document_Break:
 			if data.mode == .Break && v.newline {
-				format_newline(
-					data.indentation,
-					data.alignment,
-					&consumed,
-					builder,
-					p,
-				)
+				format_newline(data.indentation, data.alignment, &consumed, builder, p)
 			} else {
 				strings.write_string(builder, v.value)
 				consumed += len(v.value)
@@ -519,12 +435,7 @@ format :: proc(
 
 			append(
 				&l,
-				Tuple {
-					indentation = data.indentation,
-					mode = .Flat,
-					document = v.document,
-					alignment = data.alignment,
-				},
+				Tuple{indentation = data.indentation, mode = .Flat, document = v.document, alignment = data.alignment},
 			)
 
 			if data.mode == .Fit {

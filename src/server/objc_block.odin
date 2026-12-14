@@ -68,13 +68,7 @@ get_objc_block_proc_type_from_symbol :: proc(symbol: Symbol) -> (^ast.Proc_Type,
 	return proc_type, proc_type_ok
 }
 
-resolve_objc_block_proc_type :: proc(
-	ast_context: ^AstContext,
-	expr: ^ast.Expr,
-) -> (
-	^ast.Proc_Type,
-	bool,
-) {
+resolve_objc_block_proc_type :: proc(ast_context: ^AstContext, expr: ^ast.Expr) -> (^ast.Proc_Type, bool) {
 	if proc_type, ok := get_objc_block_proc_type_from_expr(expr); ok {
 		return proc_type, true
 	}
@@ -100,7 +94,10 @@ get_objc_block_hover_content :: proc(
 	ast_context: ^AstContext,
 	symbol: Symbol,
 	initializer: ^ast.Expr,
-) -> (content: MarkupContent, ok: bool) {
+) -> (
+	content: MarkupContent,
+	ok: bool,
+) {
 	if initializer == nil {
 		return {}, false
 	}

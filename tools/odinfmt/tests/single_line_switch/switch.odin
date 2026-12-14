@@ -14,14 +14,14 @@ main :: proc() {
 	cccccccccccccccccccc := 3
 
 	switch bar {
-	case .A: 
-
-		foo := this_is_a_really_long_proc_name(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, cccccccccccccccccccc)
-	case .B: 
-
-		foo := this_is_a_really_long_proc_name(1, 
-			2, 
-			3)
+	case .A:
+		foo := this_is_a_really_long_proc_name(
+			aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,
+			bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,
+			cccccccccccccccccccc,
+		)
+	case .B:
+		foo := this_is_a_really_long_proc_name(1, 2, 3)
 	}
 }
 
@@ -34,13 +34,18 @@ Number :: union {
 	uint,
 }
 
-f :: proc( very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_long_name: Number,) {
-	#partial switch value in very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_long_name {
+f :: proc(
+	very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_long_name: Number,
+) {
+	#partial switch value in
+		very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_long_name {
 	case:
-		#partial switch value in very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_long_name {
-			case int: fmt.println("Number is an integer")
-			case: 
+		#partial switch value in
+			very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_very_long_name {
+		case int:
+			fmt.println("Number is an integer")
+		case:
 			fmt.println("Number is not an integer")
-			}
+		}
 	}
 }

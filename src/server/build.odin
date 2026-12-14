@@ -444,7 +444,14 @@ collect_parse_jobs_parallel :: proc(jobs: []^Parse_Job) {
 	for has_batch[slot] {
 		other := 1 - slot
 		if next_start < len(jobs) {
-			has_batch[other] = submit_window(jobs, next_start, window, &batches[other], &task_lists[other], &ranges[other])
+			has_batch[other] = submit_window(
+				jobs,
+				next_start,
+				window,
+				&batches[other],
+				&task_lists[other],
+				&ranges[other],
+			)
 			if has_batch[other] {
 				next_start = ranges[other][1]
 			}
@@ -492,7 +499,8 @@ index_file :: proc(uri: common.Uri, text: string) -> common.Error {
 
 	corrected_uri := common.create_uri(fullpath, context.temp_allocator)
 	content_hash := file_content_hash(text)
-	if indexed, found := indexer.index.collection.files[corrected_uri.uri]; found && indexed.content_hash == content_hash {
+	if indexed, found := indexer.index.collection.files[corrected_uri.uri];
+	   found && indexed.content_hash == content_hash {
 		return .None
 	}
 
@@ -568,4 +576,3 @@ log_error_handler :: proc(pos: tokenizer.Pos, msg: string, args: ..any) {
 log_warning_handler :: proc(pos: tokenizer.Pos, msg: string, args: ..any) {
 	log.warnf("%v %v %v", pos, msg, args)
 }
-

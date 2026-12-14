@@ -7,7 +7,7 @@ import test "src:testing"
 @(test)
 ast_inlay_hints_variable_types :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		AGE[[: int]] :: 25
 		Point :: struct { x: int }
@@ -34,9 +34,7 @@ ast_inlay_hints_variable_types :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_inlay_hints_variable_types = true,
-		},
+		config = {enable_inlay_hints_variable_types = true},
 	}
 
 	test.expect_inlay_hints(t, &source)
@@ -45,7 +43,7 @@ ast_inlay_hints_variable_types :: proc(t: ^testing.T) {
 @(test)
 ast_inlay_hints_default_params :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		foo :: proc(a := false, b := 42) {}
 		bar :: proc(a: int, b := false, c := 42) {}
@@ -56,9 +54,7 @@ ast_inlay_hints_default_params :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_inlay_hints_default_params = true,
-		},
+		config = {enable_inlay_hints_default_params = true},
 	}
 
 	test.expect_inlay_hints(t, &source)
@@ -67,7 +63,7 @@ ast_inlay_hints_default_params :: proc(t: ^testing.T) {
 @(test)
 ast_inlay_hints_default_params_after_named :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		my_function :: proc(a: int = 1, b := false, c := 42) {}
 
@@ -79,10 +75,7 @@ ast_inlay_hints_default_params_after_named :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_inlay_hints_params = true,
-			enable_inlay_hints_default_params = true,
-		},
+		config = {enable_inlay_hints_params = true, enable_inlay_hints_default_params = true},
 	}
 
 	test.expect_inlay_hints(t, &source)
@@ -91,7 +84,7 @@ ast_inlay_hints_default_params_after_named :: proc(t: ^testing.T) {
 @(test)
 ast_inlay_hints_params :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		my_function :: proc(param1: int, param2: string) {}
 
@@ -100,9 +93,7 @@ ast_inlay_hints_params :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config   = {
-			enable_inlay_hints_params = true,
-		},
+		config = {enable_inlay_hints_params = true},
 	}
 
 	test.expect_inlay_hints(t, &source)
@@ -111,7 +102,7 @@ ast_inlay_hints_params :: proc(t: ^testing.T) {
 @(test)
 ast_inlay_hints_mixed_params :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		my_function :: proc(required: int, optional := false) {}
 
@@ -120,10 +111,7 @@ ast_inlay_hints_mixed_params :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config   = {
-			enable_inlay_hints_params = true,
-			enable_inlay_hints_default_params = true,
-		},
+		config = {enable_inlay_hints_params = true, enable_inlay_hints_default_params = true},
 	}
 
 	test.expect_inlay_hints(t, &source)
@@ -132,7 +120,7 @@ ast_inlay_hints_mixed_params :: proc(t: ^testing.T) {
 @(test)
 ast_inlay_hints_selector_call :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		Point :: struct {
 			x, y: f32,
@@ -145,9 +133,7 @@ ast_inlay_hints_selector_call :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_inlay_hints_params = true,
-		},
+		config = {enable_inlay_hints_params = true},
 	}
 
 	test.expect_inlay_hints(t, &source)
@@ -156,7 +142,7 @@ ast_inlay_hints_selector_call :: proc(t: ^testing.T) {
 @(test)
 ast_inlay_hints_no_hints_same_name :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		my_function :: proc(value: int) {}
 
@@ -166,9 +152,7 @@ ast_inlay_hints_no_hints_same_name :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_inlay_hints_params = true,
-		},
+		config = {enable_inlay_hints_params = true},
 	}
 
 	// No hints should be shown when argument name matches parameter name
@@ -178,7 +162,7 @@ ast_inlay_hints_no_hints_same_name :: proc(t: ^testing.T) {
 @(test)
 ast_inlay_hints_variadic_params :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		variadic_func :: proc(args: ..int, default := 2) {}
 
@@ -188,10 +172,7 @@ ast_inlay_hints_variadic_params :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_inlay_hints_params = true,
-			enable_inlay_hints_default_params = true,
-		},
+		config = {enable_inlay_hints_params = true, enable_inlay_hints_default_params = true},
 	}
 
 	test.expect_inlay_hints(t, &source)
@@ -200,7 +181,7 @@ ast_inlay_hints_variadic_params :: proc(t: ^testing.T) {
 @(test)
 ast_inlay_hints_multi_return_params :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		takes_three_required :: proc (a, b, c: int) {}
 		takes_three_optional :: proc (a: int, b: int = 2, c := 3) {}
@@ -213,10 +194,7 @@ ast_inlay_hints_multi_return_params :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_inlay_hints_params = true,
-			enable_inlay_hints_default_params = true,
-		},
+		config = {enable_inlay_hints_params = true, enable_inlay_hints_default_params = true},
 	}
 
 	test.expect_inlay_hints(t, &source)
@@ -225,7 +203,7 @@ ast_inlay_hints_multi_return_params :: proc(t: ^testing.T) {
 @(test)
 ast_inlay_hints_disabled :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		my_function :: proc(param: int, optional := false) {}
 
@@ -234,10 +212,7 @@ ast_inlay_hints_disabled :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_inlay_hints_params = false,
-			enable_inlay_hints_default_params = false,
-		},
+		config = {enable_inlay_hints_params = false, enable_inlay_hints_default_params = false},
 	}
 
 	test.expect_inlay_hints(t, &source)
@@ -246,7 +221,7 @@ ast_inlay_hints_disabled :: proc(t: ^testing.T) {
 @(test)
 ast_inlay_hints_implicit_return_values :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		foo :: proc () -> (res: int, ok: bool) {
 
@@ -258,9 +233,7 @@ ast_inlay_hints_implicit_return_values :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_inlay_hints_implicit_return = true,
-		},
+		config = {enable_inlay_hints_implicit_return = true},
 	}
 
 	test.expect_inlay_hints(t, &source)
@@ -269,7 +242,7 @@ ast_inlay_hints_implicit_return_values :: proc(t: ^testing.T) {
 @(test)
 ast_inlay_hints_implicit_return_nested_procs :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		foo :: proc () -> (a, b: int) {
 			bar :: proc () {
@@ -279,9 +252,7 @@ ast_inlay_hints_implicit_return_nested_procs :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_inlay_hints_implicit_return = true,
-		},
+		config = {enable_inlay_hints_implicit_return = true},
 	}
 
 	test.expect_inlay_hints(t, &source)
@@ -290,7 +261,7 @@ ast_inlay_hints_implicit_return_nested_procs :: proc(t: ^testing.T) {
 @(test)
 ast_inlay_hints_implicit_return_nested_procs_named :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		foo :: proc () -> (a, b: int) {
 			bar :: proc () -> (c, d: int) {
@@ -300,9 +271,7 @@ ast_inlay_hints_implicit_return_nested_procs_named :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_inlay_hints_implicit_return = true,
-		},
+		config = {enable_inlay_hints_implicit_return = true},
 	}
 
 	test.expect_inlay_hints(t, &source)
@@ -311,7 +280,7 @@ ast_inlay_hints_implicit_return_nested_procs_named :: proc(t: ^testing.T) {
 @(test)
 ast_inlay_hints_implicit_return_deeply_nested :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		foo :: proc () -> (a, b: int) {
 			bar :: proc () -> (c, d: int) {
@@ -324,9 +293,7 @@ ast_inlay_hints_implicit_return_deeply_nested :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_inlay_hints_implicit_return = true,
-		},
+		config = {enable_inlay_hints_implicit_return = true},
 	}
 
 	test.expect_inlay_hints(t, &source)
@@ -335,7 +302,7 @@ ast_inlay_hints_implicit_return_deeply_nested :: proc(t: ^testing.T) {
 @(test)
 ast_inlay_hints_optional_result :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		foo :: proc () -> (res: int, ok: bool) #optional_ok {
 			return
@@ -350,11 +317,8 @@ ast_inlay_hints_optional_result :: proc(t: ^testing.T) {
 		}
 		`,
 		packages = {},
-		config = {
-			enable_inlay_hints_optional_result = true,
-		},
+		config = {enable_inlay_hints_optional_result = true},
 	}
 
 	test.expect_inlay_hints(t, &source)
 }
-

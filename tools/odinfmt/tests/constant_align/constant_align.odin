@@ -22,18 +22,18 @@ VERY_LONG_CONSTANT_NAME :: 2
 B :: 3
 
 // Type-annotated constants should be aligned with each other
-TYPED_CONST : int : 100
-ANOTHER_TYPED : int : 200
+TYPED_CONST: int : 100
+ANOTHER_TYPED: int : 200
 
 // Mixed: typed and non-typed should not be aligned together
 X :: 10
-Y : int : 20
+Y: int : 20
 Z :: 30
 
 // Type-annotated constants with varying name lengths
-SHORT : int : 1
-VERY_LONG_NAME : int : 2
-MEDIUM : int : 3
+SHORT: int : 1
+VERY_LONG_NAME: int : 2
+MEDIUM: int : 3
 
 main :: proc() {
 	SHORT :: 1

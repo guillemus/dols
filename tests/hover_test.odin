@@ -4717,7 +4717,11 @@ ast_hover_parapoly_elem_overloaded_proc_multiple_options :: proc(t: ^testing.T) 
 		}
 		`,
 	}
-	test.expect_hover(t, &source, "test.foo :: proc {\n\tfoo_int :: proc(i: int),\n\tfoo_string :: proc(s: string),\n}")
+	test.expect_hover(
+		t,
+		&source,
+		"test.foo :: proc {\n\tfoo_int :: proc(i: int),\n\tfoo_string :: proc(s: string),\n}",
+	)
 }
 
 @(test)
@@ -4846,7 +4850,11 @@ ast_hover_parapoly_union_with_where_clause :: proc(t: ^testing.T) {
 		}
 		`,
 	}
-	test.expect_hover(t, &source, "test.Foo :: union($T: typeid) #no_nil where type_is_integer(T) {\n\tT,\n\tstring,\n}")
+	test.expect_hover(
+		t,
+		&source,
+		"test.Foo :: union($T: typeid) #no_nil where type_is_integer(T) {\n\tT,\n\tstring,\n}",
+	)
 }
 
 @(test)
@@ -5137,7 +5145,7 @@ ast_hover_proc_param_tags :: proc(t: ^testing.T) {
 @(test)
 ast_hover_simd_array :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		f{*}oo := #simd[2]f32{}
 		`,
 	}
@@ -5147,7 +5155,7 @@ ast_hover_simd_array :: proc(t: ^testing.T) {
 @(test)
 ast_hover_simd_array_pointer :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		f{*}oo := &#simd[4]f32{}
 		`,
 	}
@@ -5315,7 +5323,11 @@ ast_hover_const_complex_comp_lit :: proc(t: ^testing.T) {
 		}
 		`,
 	}
-	test.expect_hover(t, &source, "test.COLOURS :: Colours {\n\tblue = frgba{0.1, 0.1, 0.1, 0.1},\n\tgreen = frgba{0.1, 0.1, 0.1, 0.1},\n\tfoo = {\n\t\ta = 32,\n\t\tb = \"testing\",\n\t},\n\tbar = 1 + 2,\n}")
+	test.expect_hover(
+		t,
+		&source,
+		"test.COLOURS :: Colours {\n\tblue = frgba{0.1, 0.1, 0.1, 0.1},\n\tgreen = frgba{0.1, 0.1, 0.1, 0.1},\n\tfoo = {\n\t\ta = 32,\n\t\tb = \"testing\",\n\t},\n\tbar = 1 + 2,\n}",
+	)
 }
 
 @(test)
@@ -5368,7 +5380,7 @@ ast_hover_proc_overload_basic_type_alias :: proc(t: ^testing.T) {
 		`})
 
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		import "my_package"
 
 		foo_int :: proc(i: int) {}
@@ -5412,23 +5424,11 @@ ast_hover_proc_overload_nil_pointer :: proc(t: ^testing.T) {
 ast_hover_package_proc_naming_conflicting_with_another_package :: proc(t: ^testing.T) {
 	packages := make([dynamic]test.Package, context.temp_allocator)
 
-	append(
-		&packages,
-		test.Package {
-			pkg = "my_package",
-			source = `package my_package
+	append(&packages, test.Package{pkg = "my_package", source = `package my_package
 			foo :: proc() {}
-		`,
-		},
-	)
-	append(
-		&packages,
-		test.Package {
-			pkg = "foo",
-			source = `package foo
-		`,
-		},
-	)
+		`})
+	append(&packages, test.Package{pkg = "foo", source = `package foo
+		`})
 
 	source := test.Source {
 		main     = `package test
@@ -5515,14 +5515,17 @@ ast_hover_generic_proc_with_inlining :: proc(t: ^testing.T) {
 ast_hover_using_import_statement_name_conflict :: proc(t: ^testing.T) {
 	packages := make([dynamic]test.Package, context.temp_allocator)
 
-	append(&packages, test.Package{pkg = "my_package", source = `package my_package
+	append(
+		&packages,
+		test.Package{pkg = "my_package", source = `package my_package
 			Bar :: struct {
 				b: string,
 			}
-		`})
+		`},
+	)
 
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		import "my_package"
 
 		Bar :: struct {
@@ -5712,12 +5715,18 @@ ast_hover_quaternion_literal :: proc(t: ^testing.T) {
 ast_hover_parapoly_other_package :: proc(t: ^testing.T) {
 	packages := make([dynamic]test.Package, context.temp_allocator)
 
-	append(&packages, test.Package{pkg = "my_package", source = `package my_package
+	append(
+		&packages,
+		test.Package {
+			pkg = "my_package",
+			source = `package my_package
 		// Docs!
 		bar :: proc(_: $T) {} // Comment!
-		`})
+		`,
+		},
+	)
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		import "my_package"
 
 		main :: proc() {
@@ -6169,14 +6178,20 @@ ast_hover_nested_proc_docs_spaces :: proc(t: ^testing.T) {
 ast_hover_propagate_docs_alias_in_package :: proc(t: ^testing.T) {
 	packages := make([dynamic]test.Package, context.temp_allocator)
 
-	append(&packages, test.Package{pkg = "my_package", source = `package my_package
+	append(
+		&packages,
+		test.Package {
+			pkg = "my_package",
+			source = `package my_package
 		// Docs!
 		foo :: proc() {} // Comment!
 
 		bar :: foo
-		`})
+		`,
+		},
+	)
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		import "my_package"
 
 		main :: proc() {
@@ -6192,15 +6207,21 @@ ast_hover_propagate_docs_alias_in_package :: proc(t: ^testing.T) {
 ast_hover_propagate_docs_alias_in_package_override :: proc(t: ^testing.T) {
 	packages := make([dynamic]test.Package, context.temp_allocator)
 
-	append(&packages, test.Package{pkg = "my_package", source = `package my_package
+	append(
+		&packages,
+		test.Package {
+			pkg = "my_package",
+			source = `package my_package
 		// Docs!
 		foo :: proc() {} // Comment!
 
 		// Overridden
 		bar :: foo
-		`})
+		`,
+		},
+	)
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		import "my_package"
 
 		main :: proc() {
@@ -6244,7 +6265,7 @@ ast_hover_const_aliases_from_other_pkg :: proc(t: ^testing.T) {
 		Foo :: 3 + 4
 		`})
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		import "my_package"
 
 		B{*}ar :: my_package.Foo
@@ -6318,7 +6339,11 @@ ast_hover_directives_config_info :: proc(t: ^testing.T) {
 		bar :: #c{*}onfig(TEST, false)
 		`,
 	}
-	test.expect_hover(t, &source, "#config(<identifier>, default)\n\nChecks if an identifier is defined through the command line, or gives a default value instead.\n\nValues can be set with the `-define:NAME=VALUE` command line flag.")
+	test.expect_hover(
+		t,
+		&source,
+		"#config(<identifier>, default)\n\nChecks if an identifier is defined through the command line, or gives a default value instead.\n\nValues can be set with the `-define:NAME=VALUE` command line flag.",
+	)
 }
 
 @(test)
@@ -6472,13 +6497,10 @@ ast_hover_package_docs :: proc(t: ^testing.T) {
 
 	append(
 		&packages,
-		test.Package {
-			pkg = "my_package",
-			source = `// Package docs
+		test.Package{pkg = "my_package", source = `// Package docs
 		package my_package
 		Foo :: struct{}
-		`,
-		},
+		`},
 	)
 	source := test.Source {
 		main     = `package test
@@ -6497,15 +6519,9 @@ ast_hover_package_docs :: proc(t: ^testing.T) {
 ast_hover_import_path_package_docs :: proc(t: ^testing.T) {
 	packages := make([dynamic]test.Package, context.temp_allocator)
 
-	append(
-		&packages,
-		test.Package {
-			pkg = "my_package",
-			source = `// Package docs
+	append(&packages, test.Package{pkg = "my_package", source = `// Package docs
 		package my_package
-		`,
-		},
-	)
+		`})
 	source := test.Source {
 		main     = `package test
 		import "my_packa{*}ge"
@@ -6519,7 +6535,7 @@ ast_hover_import_path_package_docs :: proc(t: ^testing.T) {
 @(test)
 ast_hover_proc_overload_generic_array_pointer_types :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		foo_dynamic_array :: proc(array: $A/[dynamic]^$T) {}
 		foo_slice :: proc(array: $A/[]^$T) {}
 
@@ -6541,7 +6557,7 @@ ast_hover_proc_overload_generic_array_pointer_types :: proc(t: ^testing.T) {
 @(test)
 ast_hover_generic_empty_struct_type :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		foo :: proc(value: $T, ok: $B) -> (T, bool) {}
 
 		bar :: proc(searchPaths: []string, allocator := context.allocator) -> (session: struct{}, ok := true) {
@@ -6560,7 +6576,7 @@ ast_hover_generic_empty_struct_type :: proc(t: ^testing.T) {
 @(test)
 ast_hover_overloaded_generic_proc_nested_proc_calls :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		foo :: proc {
 			foo_bool,
 		}
@@ -6581,7 +6597,7 @@ ast_hover_overloaded_generic_proc_nested_proc_calls :: proc(t: ^testing.T) {
 @(test)
 ast_hover_generic_overload_multiple_params :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		foo :: proc {
 			foo_bool,
 			foo_value_bool,
@@ -6606,7 +6622,7 @@ ast_hover_generic_overload_multiple_params :: proc(t: ^testing.T) {
 @(test)
 ast_hover_generic_overload_parapoly_with_exact_match :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: struct {}
 
 		foo :: proc {
@@ -6634,7 +6650,7 @@ ast_hover_generic_overload_parapoly_with_exact_match :: proc(t: ^testing.T) {
 @(test)
 ast_hover_parameter_package_same_name :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		import "foo"
 
 		bar :: proc(foo: int) {
@@ -6649,7 +6665,7 @@ ast_hover_parameter_package_same_name :: proc(t: ^testing.T) {
 @(test)
 ast_hover_iter_by_reference :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 
 		main :: proc() {
 			foos: [dynamic]int
@@ -6669,7 +6685,7 @@ ast_hover_iter_by_reference :: proc(t: ^testing.T) {
 @(test)
 ast_hover_parapoly_enum_implicit_selector :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: enum {
 			A,
 			B,
@@ -6690,7 +6706,7 @@ ast_hover_parapoly_enum_implicit_selector :: proc(t: ^testing.T) {
 @(test)
 ast_hover_parapoly_enum_default_value :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: enum {
 			A,
 			B,
@@ -6707,7 +6723,7 @@ ast_hover_parapoly_enum_default_value :: proc(t: ^testing.T) {
 @(test)
 ast_hover_parapoly_enum_implicit_selector_on_poly_declaration :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: enum {
 			A,
 			B,
@@ -6724,7 +6740,7 @@ ast_hover_parapoly_enum_implicit_selector_on_poly_declaration :: proc(t: ^testin
 @(test)
 ast_hover_constants_generics :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Small_Array :: struct($N: int, $T: typeid) where N >= 0 {
 			data: [N]T,
 			len:  int,
@@ -6734,13 +6750,17 @@ ast_hover_constants_generics :: proc(t: ^testing.T) {
 		`,
 	}
 
-	test.expect_hover(t, &source, "test.Small_Array :: struct(4, int) where N >= 0 {\n\tdata: [4]int,\n\tlen:  int,\n}")
+	test.expect_hover(
+		t,
+		&source,
+		"test.Small_Array :: struct(4, int) where N >= 0 {\n\tdata: [4]int,\n\tlen:  int,\n}",
+	)
 }
 
 @(test)
 ast_hover_generic_proc_with_proc_arg_inline :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		foo :: proc(bar: proc(a: $T) -> bool) -> (T, bool) {}
 
 		main :: proc() {
@@ -6755,7 +6775,7 @@ ast_hover_generic_proc_with_proc_arg_inline :: proc(t: ^testing.T) {
 @(test)
 ast_hover_generic_proc_with_proc_arg :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		foo :: proc(bar: proc(a: $T) -> bool) -> (T, bool) {}
 		foo1 :: proc(a: int) -> bool {}
 
@@ -6771,7 +6791,7 @@ ast_hover_generic_proc_with_proc_arg :: proc(t: ^testing.T) {
 @(test)
 ast_hover_generic_proc_with_proc_arg_with_type_id_array :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		foo :: proc(has: []typeid, bar: proc(a: $T) -> bool) -> (T, bool) {}
 		foo1 :: proc(a: int) -> bool {}
 
@@ -6787,7 +6807,7 @@ ast_hover_generic_proc_with_proc_arg_with_type_id_array :: proc(t: ^testing.T) {
 @(test)
 ast_hover_generic_proc_with_proc_arg_with_slice_return :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		foo :: proc(a: $A) -> A {}
 		bar :: proc() -> []int {}
 
@@ -6803,7 +6823,7 @@ ast_hover_generic_proc_with_proc_arg_with_slice_return :: proc(t: ^testing.T) {
 @(test)
 ast_hover_generic_proc_with_proc_arg_with_multiple_returns :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		foo :: proc(a: $A, b: $B) -> (A, B) {}
 		bar :: proc() -> (int, string) {}
 
@@ -6822,13 +6842,10 @@ ast_hover_slice_type_from_another_package :: proc(t: ^testing.T) {
 
 	append(
 		&packages,
-		test.Package {
-			pkg = "my_package",
-			source = `package my_package
+		test.Package{pkg = "my_package", source = `package my_package
 			Bar :: struct{}
 			bars: []Bar
-		`,
-		},
+		`},
 	)
 	source := test.Source {
 		main     = `package test
@@ -6847,7 +6864,7 @@ ast_hover_slice_type_from_another_package :: proc(t: ^testing.T) {
 @(test)
 ast_hover_generic_specialization_with_generic_type :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: struct($A: typeid, $B: typeid){}
 
 		Iter :: struct($D: typeid) {
@@ -6872,7 +6889,7 @@ ast_hover_generic_specialization_with_generic_type :: proc(t: ^testing.T) {
 @(test)
 ast_hover_iterator_many_variables :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		foo :: proc() -> (int, int, int, int, bool) {}
 
 		main :: proc() {
@@ -6920,15 +6937,9 @@ ast_hover_generic_proc_arg_proc_from_another_package :: proc(t: ^testing.T) {
 ast_hover_generic_proc_slice_from_another_package_from_variable :: proc(t: ^testing.T) {
 	packages := make([dynamic]test.Package, context.temp_allocator)
 
-	append(
-		&packages,
-		test.Package {
-			pkg = "my_package",
-			source = `package my_package
+	append(&packages, test.Package{pkg = "my_package", source = `package my_package
 			bar :: proc() -> []int {}
-		`,
-		},
-	)
+		`})
 	source := test.Source {
 		main     = `package test
 		import "my_package"
@@ -6949,7 +6960,7 @@ ast_hover_generic_proc_slice_from_another_package_from_variable :: proc(t: ^test
 @(test)
 ast_hover_proc_return_field_shadowing :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		b: int
 
 		foo :: proc() -> (bool){
@@ -6967,19 +6978,13 @@ ast_hover_generic_proc_type_propagated_through_packages :: proc(t: ^testing.T) {
 
 	append(
 		&packages,
-		test.Package {
-			pkg = "pkg1",
-			source = `package pkg1
+		test.Package{pkg = "pkg1", source = `package pkg1
 			Foo :: struct{}
-		`,
-		},
-		test.Package {
-			pkg = "pkg2",
-			source = `package pkg2
+		`},
+		test.Package{pkg = "pkg2", source = `package pkg2
 			import "pkg1"
 			Bar :: pkg1.Foo
-			`,
-		}
+			`},
 	)
 	source := test.Source {
 		main     = `package test
@@ -7001,7 +7006,7 @@ ast_hover_generic_proc_type_propagated_through_packages :: proc(t: ^testing.T) {
 @(test)
 ast_hover_map_value_by_reference_ok :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		main :: proc() {
 			foo: map[string]int
 			_, o{*}k := &foo["test"]
@@ -7015,7 +7020,7 @@ ast_hover_map_value_by_reference_ok :: proc(t: ^testing.T) {
 @(test)
 ast_hover_proc_with_generic_return_type_with_default :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: struct($T: typeid) {}
 
 		foo :: proc(f: Foo($T)) -> (a: T, b := false) {}
@@ -7033,7 +7038,7 @@ ast_hover_proc_with_generic_return_type_with_default :: proc(t: ^testing.T) {
 @(test)
 ast_hover_proc_bit_set_underlying_type :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: enum {}
 		Ba{*}r :: bit_set[Foo; u64]
 		`,
@@ -7045,7 +7050,7 @@ ast_hover_proc_bit_set_underlying_type :: proc(t: ^testing.T) {
 @(test)
 ast_hover_generic_proc_with_maybe :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Maybe :: struct($T: typeid) {
 			inner: T,
 		}
@@ -7065,7 +7070,7 @@ ast_hover_generic_proc_with_maybe :: proc(t: ^testing.T) {
 @(test)
 ast_hover_overload_with_fcda :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		foo_fcda :: proc(f: [dynamic; $N]int) {}
 		foo_da :: proc(f: [dynamic]int) {}
 		foo :: proc {
@@ -7086,7 +7091,7 @@ ast_hover_overload_with_fcda :: proc(t: ^testing.T) {
 @(test)
 ast_hover_binary_expr_func_call :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: struct {
 			a: int,
 			b: int,
@@ -7105,7 +7110,7 @@ ast_hover_binary_expr_func_call :: proc(t: ^testing.T) {
 @(test)
 ast_hover_delete_distinct_map :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: distinct map[int]string
 		delete_map :: proc(m: $T/map[$K]$V){}
 		delete :: proc {
@@ -7125,7 +7130,7 @@ ast_hover_delete_distinct_map :: proc(t: ^testing.T) {
 @(test)
 ast_hover_delete_distinct_da_from_make :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: distinct [dynamic]int
 		delete_da :: proc(a: $T/[dynamic]$E){}
 		delete :: proc {
@@ -7149,7 +7154,7 @@ ast_hover_delete_distinct_da_from_make :: proc(t: ^testing.T) {
 @(test)
 ast_hover_delete_distinct_map_ptr :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: distinct map[int]string
 		clear_map :: proc(m: ^$T/map[$K]$V){}
 		clear :: proc {
@@ -7169,7 +7174,7 @@ ast_hover_delete_distinct_map_ptr :: proc(t: ^testing.T) {
 @(test)
 ast_hover_multiple_assignments :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		foo :: proc() -> (int, bool) #optional_ok {}
 
 		main :: proc() {
@@ -7183,7 +7188,7 @@ ast_hover_multiple_assignments :: proc(t: ^testing.T) {
 @(test)
 ast_hover_struct_multiple_fields_one_line :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: struct {
 			// a and b
 			a,b: int,
@@ -7198,7 +7203,7 @@ ast_hover_struct_multiple_fields_one_line :: proc(t: ^testing.T) {
 @(test)
 ast_hover_enum_case_with_range :: proc(t: ^testing.T) {
 	source := test.Source {
-		main     = `package test
+		main = `package test
 		Foo :: enum {
 			A, B, C
 		}
@@ -7217,16 +7222,14 @@ ast_hover_enum_case_with_range :: proc(t: ^testing.T) {
 @(test)
 ast_hover_test_with_mulitple_files :: proc(t: ^testing.T) {
 
-	source := test.Source{
+	source := test.Source {
 		files = {
-			{"main.odin",
-				`package test
+			{"main.odin", `package test
 				main :: proc() {
 					bar: B{*}ar
 				}
 			`},
-			{"bar.odin",
-				`package test
+			{"bar.odin", `package test
 				Bar :: struct {}
 			`},
 		},
@@ -7241,20 +7244,14 @@ ast_hover_overload_resolve_aliased_arguments :: proc(t: ^testing.T) {
 
 	append(
 		&packages,
-		test.Package {
-			pkg = "pkg1",
-			source = `package pkg1
+		test.Package{pkg = "pkg1", source = `package pkg1
 			Foo :: struct{}
 			Bar :: proc(table: Foo) {}
-		`,
-		},
-		test.Package {
-			pkg = "pkg2",
-			source = `package pkg2
+		`},
+		test.Package{pkg = "pkg2", source = `package pkg2
 			import "pkg1"
 			Foo :: pkg1.Foo
-		`,
-		},
+		`},
 	)
 	source := test.Source {
 		main     = `package test
@@ -7277,7 +7274,7 @@ ast_hover_overload_resolve_aliased_arguments :: proc(t: ^testing.T) {
 
 @(test)
 ast_hover_overload_pointer_arg_from_return :: proc(t: ^testing.T) {
-	source: = test.Source {
+	source := test.Source {
 		main = `package test
 
 		foo :: proc() -> ^int {
@@ -7295,7 +7292,7 @@ ast_hover_overload_pointer_arg_from_return :: proc(t: ^testing.T) {
 		main :: proc() {
 			bar{*}(foo())
 		}
-		`
+		`,
 	}
 
 	test.expect_hover(t, &source, "test.bar :: proc(value: $T) -> T")
@@ -7303,11 +7300,11 @@ ast_hover_overload_pointer_arg_from_return :: proc(t: ^testing.T) {
 
 @(test)
 ast_hover_const_with_cast :: proc(t: ^testing.T) {
-	source: = test.Source {
+	source := test.Source {
 		main = `package test
 
 		F{*}OO :: cast(u8)10
-		`
+		`,
 	}
 
 	test.expect_hover(t, &source, "test.FOO :: cast(u8)10")
@@ -7657,9 +7654,11 @@ ast_hover_label :: proc(t: ^testing.T) {
 @(test)
 hover_on_generic_proc_group :: proc(t: ^testing.T) {
 	packages := make([dynamic]test.Package, context.temp_allocator)
-	append(&packages, test.Package {
-		pkg = "pack",
-		source = `package pack
+	append(
+		&packages,
+		test.Package {
+			pkg = "pack",
+			source = `package pack
 
 		Bar :: struct($T: typeid) {}
 
@@ -7671,11 +7670,14 @@ hover_on_generic_proc_group :: proc(t: ^testing.T) {
 			baz_proc,
 		}
 		`,
-	})
+		},
+	)
 	files := make([dynamic]test.File, context.temp_allocator)
-	append(&files, test.File {
-		name = "main.odin",
-		source = `package test
+	append(
+		&files,
+		test.File {
+			name = "main.odin",
+			source = `package test
 
 		import cnt "pack"
 		@(private = "file")
@@ -7686,20 +7688,24 @@ hover_on_generic_proc_group :: proc(t: ^testing.T) {
 			{*}baz(&foo, fooBar)
 		}
 		`,
-	})
-	append(&files, test.File {
-		name = "foo.odin",
-		source = `package test
+		},
+	)
+	append(
+		&files,
+		test.File {
+			name = "foo.odin",
+			source = `package test
 
 		import cnt "pack"
 
 		Foo :: struct {}
 		Foo_Bar :: cnt.Bar(Foo)
 		`,
-	})
+		},
+	)
 
 	source := test.Source {
-		files = files[:],
+		files    = files[:],
 		packages = packages[:],
 	}
 	test.expect_hover_contains(t, &source, "baz")
@@ -7708,7 +7714,7 @@ hover_on_generic_proc_group :: proc(t: ^testing.T) {
 @(test)
 ast_hover_inferred_field_type_with_same_name_as_import :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		import "cgltf"
 		import "image"
 
@@ -7736,7 +7742,7 @@ ast_hover_inferred_field_type_with_same_name_as_import :: proc(t: ^testing.T) {
 @(test)
 ast_hover_indexed_overload_uses_imports_from_its_source_file :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 		import "helper"
 		import target "other"
 

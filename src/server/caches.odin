@@ -76,7 +76,10 @@ relative_package_path :: proc(
 	resolved_collection_path: string,
 	pkg: string,
 	allocator := context.temp_allocator,
-) -> (string, bool) {
+) -> (
+	string,
+	bool,
+) {
 	if rel, err := filepath.rel(collection_path, pkg, allocator); err == .None {
 		if !is_escaping_relative_path(rel) {
 			return rel, true
@@ -112,10 +115,7 @@ is_escaping_relative_path :: proc(rel: string) -> bool {
 	return false
 }
 
-refresh_package_aliases_if_hidden_paths_changed :: proc(
-	previous_value: bool,
-	config: ^common.Config,
-) -> bool {
+refresh_package_aliases_if_hidden_paths_changed :: proc(previous_value: bool, config: ^common.Config) -> bool {
 	if previous_value == config.enable_auto_import_skip_hidden_paths {
 		return false
 	}

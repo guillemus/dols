@@ -72,8 +72,7 @@ refresh_package_aliases_when_hidden_path_setting_changes :: proc(t: ^testing.T) 
 
 	included, _ := filepath.join({root, "included"}, context.temp_allocator)
 	hidden, _ := filepath.join({root, ".hidden"}, context.temp_allocator)
-	if !testing.expect(t, os.make_directory(included) == nil) ||
-	   !testing.expect(t, os.make_directory(hidden) == nil) {
+	if !testing.expect(t, os.make_directory(included) == nil) || !testing.expect(t, os.make_directory(hidden) == nil) {
 		return
 	}
 
@@ -103,10 +102,7 @@ refresh_package_aliases_when_hidden_path_setting_changes :: proc(t: ^testing.T) 
 
 	previous_value := config.enable_auto_import_skip_hidden_paths
 	config.enable_auto_import_skip_hidden_paths = true
-	testing.expect(
-		t,
-		server.refresh_package_aliases_if_hidden_paths_changed(previous_value, &config),
-	)
+	testing.expect(t, server.refresh_package_aliases_if_hidden_paths_changed(previous_value, &config))
 
 	aliases = server.build_cache.pkg_aliases["test"]
 	testing.expect_value(t, len(aliases), 1)

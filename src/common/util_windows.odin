@@ -1,13 +1,13 @@
 package common
 
-import "core:strings"
-import "core:odin"
-import "core:slice"
+import "core:fmt"
 import "core:log"
 import "core:mem"
-import "core:time"
+import "core:odin"
 import "core:path/filepath"
-import "core:fmt"
+import "core:slice"
+import "core:strings"
+import "core:time"
 
 import win32 "core:sys/windows"
 
@@ -173,25 +173,31 @@ run_executable :: proc(command: string, stdout: ^[]byte) -> (u32, bool, []byte) 
 	return exit_code, true, stdout[0:index]
 }
 
-search_for_odin_files :: proc(base_path: string, exclude_dirs: []string, dir_blacklist: []string, odin_files_out: ^[dynamic]Odin_File, dirs_out: ^[dynamic]Odin_Dir = nil) {
-    search_pattern := fmt.tprintf("%s\\*", base_path)
-    wide_pattern := win32.utf8_to_wstring(search_pattern)
+search_for_odin_files :: proc(
+	base_path: string,
+	exclude_dirs: []string,
+	dir_blacklist: []string,
+	odin_files_out: ^[dynamic]Odin_File,
+	dirs_out: ^[dynamic]Odin_Dir = nil,
+) {
+	search_pattern := fmt.tprintf("%s\\*", base_path)
+	wide_pattern := win32.utf8_to_wstring(search_pattern)
 
-    find_data: win32.WIN32_FIND_DATAW
-    hfind := win32.FindFirstFileW(wide_pattern, &find_data)
+	find_data: win32.WIN32_FIND_DATAW
+	hfind := win32.FindFirstFileW(wide_pattern, &find_data)
 
-    if hfind == win32.INVALID_HANDLE_VALUE {
-        return
-    }
-    defer win32.FindClose(hfind)
+	if hfind == win32.INVALID_HANDLE_VALUE {
+		return
+	}
+	defer win32.FindClose(hfind)
 
-    for {
-        file_wstring : win32.wstring = win32.wstring(raw_data(find_data.cFileName[:]))
-        file_name, _ := win32.wstring_to_utf8_alloc(file_wstring, -1, context.temp_allocator)
+	for {
+		file_wstring: win32.wstring = win32.wstring(raw_data(find_data.cFileName[:]))
+		file_name, _ := win32.wstring_to_utf8_alloc(file_wstring, -1, context.temp_allocator)
 
-        if file_name != "." && file_name != ".." {
-            full_path := fmt.tprintf("%s\\%s", base_path, file_name)
-            if (find_data.dwFileAttributes & win32.FILE_ATTRIBUTE_DIRECTORY) != 0 {
+		if file_name != "." && file_name != ".." {
+			full_path := fmt.tprintf("%s\\%s", base_path, file_name)
+			if (find_data.dwFileAttributes & win32.FILE_ATTRIBUTE_DIRECTORY) != 0 {
 
 				// apply directory blacklist
 				dir, _ := filepath.replace_separators(full_path, '/', context.temp_allocator)
@@ -200,21 +206,24 @@ search_for_odin_files :: proc(base_path: string, exclude_dirs: []string, dir_bla
 				if !slice.contains(dir_blacklist, dir_name) && !dir_is_excluded(dir, exclude_dirs) {
 					search_for_odin_files(full_path, exclude_dirs, dir_blacklist, odin_files_out)
 				}
-            } else {
-                if strings.has_suffix(file_name, ".odin") {
+			} else {
+				if strings.has_suffix(file_name, ".odin") {
 					file_time := find_data.ftLastWriteTime
-					append(odin_files_out, Odin_File {
-						fullpath = strings.clone(full_path, context.temp_allocator),
-						size = i64(find_data.nFileSizeHigh) << 32 | i64(find_data.nFileSizeLow),
-						modification_time = i64(file_time.dwHighDateTime) << 32 | i64(file_time.dwLowDateTime),
-						is_link = find_data.dwFileAttributes & win32.FILE_ATTRIBUTE_REPARSE_POINT != 0,
-					})
-                }
-            }
-        }
+					append(
+						odin_files_out,
+						Odin_File {
+							fullpath = strings.clone(full_path, context.temp_allocator),
+							size = i64(find_data.nFileSizeHigh) << 32 | i64(find_data.nFileSizeLow),
+							modification_time = i64(file_time.dwHighDateTime) << 32 | i64(file_time.dwLowDateTime),
+							is_link = find_data.dwFileAttributes & win32.FILE_ATTRIBUTE_REPARSE_POINT != 0,
+						},
+					)
+				}
+			}
+		}
 
-        if !win32.FindNextFileW(hfind, &find_data) {
-            break
-        }
-    }
+		if !win32.FindNextFileW(hfind, &find_data) {
+			break
+		}
+	}
 }

@@ -165,20 +165,21 @@ RotationGestureRecognizer_zeta :: proc "c" (self: ^RotationGestureRecognizer) --
 `,
 		},
 		test.Package {
-			pkg = "Cross",
+			pkg   = "Cross",
 			// This helper returns the package, so its file list must outlive this call.
-			files = slice.clone([]test.File {
-				{
-					name = "aliases.odin",
-					source = `package Cross
+			files = slice.clone(
+				[]test.File {
+					{
+						name = "aliases.odin",
+						source = `package Cross
 import intrinsics "base/intrinsics"
 
 InstanceType :: intrinsics.objc_instancetype
 `,
-				},
-				{
-					name = "class.odin",
-					source = `package Cross
+					},
+					{
+						name = "class.odin",
+						source = `package Cross
 
 @(objc_class="CrossLayer")
 CrossLayer :: struct {}
@@ -186,8 +187,10 @@ CrossLayer :: struct {}
 @(objc_type=CrossLayer, objc_name="layer", objc_is_class_method=true)
 CrossLayer_layer :: proc "c" () -> InstanceType ---
 `,
+					},
 				},
-			}, context.temp_allocator),
+				context.temp_allocator,
+			),
 		},
 		test.Package {
 			pkg = "IvarBase",
@@ -482,7 +485,7 @@ main :: proc() {
 @(test)
 objc_class_completion_includes_inherited_methods :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import "NS"
 
 main :: proc() {
@@ -499,15 +502,20 @@ main :: proc() {
 objc_class_completion_through_package_alias :: proc(t: ^testing.T) {
 	names := []string{"Object", "RotationGestureRecognizer"}
 	for name in names {
-		main, _ := strings.replace_all(`package test
+		main, _ := strings.replace_all(
+			`package test
 import NS "AppKit"
 
 main :: proc() {
 	NS.CLASS_NAME.{*}
 }
-`, "CLASS_NAME", name, allocator = context.temp_allocator)
+`,
+			"CLASS_NAME",
+			name,
+			allocator = context.temp_allocator,
+		)
 		source := test.Source {
-			main = main,
+			main     = main,
 			packages = objc_test_packages(),
 		}
 
@@ -535,7 +543,7 @@ main :: proc() {
 @(test)
 objc_class_completion_ranks_nearer_methods_first :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import NS "AppKit"
 
 main :: proc() {
@@ -551,7 +559,7 @@ main :: proc() {
 @(test)
 objc_instance_completion_ranks_nearer_methods_first :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import NS "AppKit"
 
 main :: proc(self: ^NS.RotationGestureRecognizer) {
@@ -568,13 +576,18 @@ main :: proc(self: ^NS.RotationGestureRecognizer) {
 objc_class_completion_inserts_call_parentheses :: proc(t: ^testing.T) {
 	names := []string{"Object", "RotationGestureRecognizer"}
 	for name in names {
-		main, _ := strings.replace_all(`package test
+		main, _ := strings.replace_all(
+			`package test
 import NS "AppKit"
 
 main :: proc() {
 	NS.CLASS_NAME.{*}
 }
-`, "CLASS_NAME", name, allocator = context.temp_allocator)
+`,
+			"CLASS_NAME",
+			name,
+			allocator = context.temp_allocator,
+		)
 		source := test.Source {
 			main = main,
 			packages = objc_test_packages(),
@@ -619,7 +632,7 @@ main :: proc(self: ^Diamond.Leaf) {
 @(test)
 objc_instance_completion_includes_proc_groups :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import "Diamond"
 
 main :: proc(self: ^Diamond.Leaf) {
@@ -669,7 +682,7 @@ main :: proc(self: ^Diamond.Leaf) {
 @(test)
 objc_class_completion_includes_proc_groups :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import "Diamond"
 
 main :: proc() {
@@ -702,7 +715,7 @@ main :: proc() {
 @(test)
 objc_instance_completion_keeps_distinct_methods_with_same_name :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import "Diamond"
 
 main :: proc(self: ^Diamond.Leaf) {
@@ -716,8 +729,10 @@ main :: proc(self: ^Diamond.Leaf) {
 		t,
 		&source,
 		"->",
-		{"@(objc_type=Left, objc_name=\"shared\")\nLeaf.shared: Diamond.Left_shared",
-		 "@(objc_type=Right, objc_name=\"shared\")\nLeaf.shared: Diamond.Right_shared"},
+		{
+			"@(objc_type=Left, objc_name=\"shared\")\nLeaf.shared: Diamond.Left_shared",
+			"@(objc_type=Right, objc_name=\"shared\")\nLeaf.shared: Diamond.Right_shared",
+		},
 	)
 }
 
@@ -773,7 +788,7 @@ main :: proc(self: ^Wrapper) {
 @(test)
 objc_completion_through_struct_field :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import "CA"
 
 Wrapper :: struct {
@@ -798,7 +813,7 @@ main :: proc(self: ^Wrapper) {
 @(test)
 objc_ivar_completion_includes_parent_fields :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import "CA"
 
 main :: proc(self: ^CA.IvarChild) {
@@ -834,14 +849,7 @@ main :: proc(self: ^CA.IvarLeaf) {
 		t,
 		&source,
 		".",
-		{
-			"child_value",
-			"grandparent_value",
-			"parent_value",
-			"shared",
-			"IvarLeaf_perform",
-			"IvarLeaf_fake_method",
-		},
+		{"child_value", "grandparent_value", "parent_value", "shared", "IvarLeaf_perform", "IvarLeaf_fake_method"},
 	)
 }
 
@@ -870,7 +878,7 @@ main :: proc(self: ^CA.IvarLeaf) {
 @(test)
 objc_ivar_child_shadows_parent :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import "CA"
 
 main :: proc(self: ^CA.IvarChild) {
@@ -886,7 +894,7 @@ main :: proc(self: ^CA.IvarChild) {
 @(test)
 objc_ivar_completion_across_package_superclass :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import "IvarCross"
 
 main :: proc(self: ^IvarCross.Child) {
@@ -902,7 +910,7 @@ main :: proc(self: ^IvarCross.Child) {
 @(test)
 objc_name_inferred_from_procedure_prefix :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import "CA"
 
 main :: proc(self: ^CA.IvarChild) {
@@ -1145,7 +1153,7 @@ main :: proc(foo: int) {
 @(test)
 objc_block_handler_action_combines_callback_and_capture_parameters :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import intrinsics "base/intrinsics"
 
 Foo :: struct {}
@@ -1169,7 +1177,7 @@ main :: proc(foo: ^Foo) {
 @(test)
 objc_block_handler_action_uses_objc_method_block_type :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import "CA"
 import intrinsics "base/intrinsics"
 
@@ -1191,7 +1199,7 @@ main :: proc(self: ^CA.IvarChild, foo: string) {
 @(test)
 objc_block_handler_action_uses_inferred_external_objc_receiver :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import Cocoa "NS"
 import intrinsics "base/intrinsics"
 
@@ -1214,7 +1222,7 @@ main :: proc(self: ^Cocoa.Object) {
 @(test)
 objc_block_handler_action_is_not_offered_for_existing_handler :: proc(t: ^testing.T) {
 	source := test.Source {
-		main = `package test
+		main     = `package test
 import intrinsics "base/intrinsics"
 
 main :: proc(foo: int) {
@@ -1377,7 +1385,9 @@ objc_return_type_with_selector_expression :: proc(t: ^testing.T) {
 		t,
 		&source,
 		"->",
-		{"@(objc_type=Window, objc_name=\"initWithContentRect\")\nWindow.initWithContentRect: my_package.Window_initWithContentRect"},
+		{
+			"@(objc_type=Window, objc_name=\"initWithContentRect\")\nWindow.initWithContentRect: my_package.Window_initWithContentRect",
+		},
 	)
 }
 
@@ -1425,7 +1435,9 @@ objc_return_type_with_selector_expression_2 :: proc(t: ^testing.T) {
 		t,
 		&source,
 		"->",
-		{"@(objc_type=Window, objc_name=\"initWithContentRect\")\nWindow.initWithContentRect: my_package.Window_initWithContentRect"},
+		{
+			"@(objc_type=Window, objc_name=\"initWithContentRect\")\nWindow.initWithContentRect: my_package.Window_initWithContentRect",
+		},
 	)
 }
 

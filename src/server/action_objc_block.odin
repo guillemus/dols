@@ -155,11 +155,7 @@ get_objc_block_target_proc_type :: proc(
 			}
 			type_expr, _ := proc_field_type_for_call(field)
 			if proc_type, ok := resolve_objc_block_proc_type(ast_context, type_expr); ok {
-				return ObjcBlockTarget {
-					proc_type = proc_type,
-					pkg = method.pkg,
-					qualifier = qualifier,
-				}, true
+				return ObjcBlockTarget{proc_type = proc_type, pkg = method.pkg, qualifier = qualifier}, true
 			}
 			break
 		}

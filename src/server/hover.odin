@@ -246,7 +246,12 @@ resolve_hover_information :: proc(
 											construct_struct_field_symbol(&symbol, name, value, index)
 											build_documentation(&ast_context, &symbol, true)
 											hover.range = symbol.range
-											hover.contents = write_field_hover_content(&ast_context, symbol, value, index)
+											hover.contents = write_field_hover_content(
+												&ast_context,
+												symbol,
+												value,
+												index,
+											)
 											return hover, true, true
 										}
 									}
