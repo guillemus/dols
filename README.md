@@ -1,10 +1,10 @@
-# ols
+# dols
 
-Language server for Odin. This project is still in early development.
+A faster fork of [ols](https://github.com/DanielGavin/ols), the Odin language server, made mainly for Neovim on macOS. It builds with the latest Odin release.
 
-Note: This project is made to be up to date with the master branch of Odin.
+## Thanks
 
-
+dols is built on ols by [Daniel Gavin](https://github.com/DanielGavin) and its [contributors](https://github.com/DanielGavin/ols/graphs/contributors). The language server is their work. Thank you!
 
 ## Table Of Contents
 
@@ -22,18 +22,15 @@ Note: This project is made to be up to date with the master branch of Odin.
 
 ## Installation
 
+The binaries keep their names, `ols` and `odinfmt`. On macOS:
+
 ```bash
-cd ols
-
-# for windows
-./build.bat
-# To install the odinfmt formatter
-./odinfmt.bat
-
-# for linux and macos
 ./build.sh
-# To install the odinfmt formatter
 ./odinfmt.sh
+mkdir -p ~/.local/bin
+# copying over a binary in place makes macOS kill it
+rm -f ~/.local/bin/ols ~/.local/bin/odinfmt
+cp -R ols odinfmt builtin ~/.local/bin/
 ```
 
 In order for `ols` to find symbols for builtin types and procedures, the `builtin` folder in the repo needs to be located next to the `ols` binary. Alternatively you can specify the path to this folder using the `OLS_BUILTIN_FOLDER` environment variable.
