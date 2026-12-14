@@ -27,7 +27,6 @@ convert_os_string: map[string]string = {
 	"openbsd"      = "OpenBSD",
 	"netbsd"       = "NetBSD",
 	"orca"         = "Orca",
-	"uefi"         = "UEFI",
 }
 
 // Profile defines seed for when-condition evaluation.

@@ -46,11 +46,8 @@ Odin_OS_Type :: enum int {
 	Linux,
 	FreeBSD,
 	OpenBSD,
-	NetBSD,
 	WASI,
 	JS,
-	Orca,
-	UEFI,
 	Freestanding,
 }
 
@@ -61,11 +58,9 @@ Odin_Arch_Type :: enum int {
 	Unknown,
 	amd64,
 	i386,
-	arm32,
 	arm64,
 	wasm32,
 	wasm64p32,
-	riscv64,
 }
 
 @builtin
@@ -74,7 +69,6 @@ ODIN_ARCH:  Odin_Arch_Type
 Odin_Build_Mode_Type :: enum int {
 	Executable,
 	Dynamic,
-	Static,
 	Object,
 	Assembly,
 	LLVM_IR,
@@ -84,6 +78,7 @@ Odin_Build_Mode_Type :: enum int {
 ODIN_BUILD_MODE: Odin_Build_Mode_Type
 
 Odin_Endian_Type :: enum int {
+	Unknown,
 	Little,
 	Big,
 }
