@@ -110,6 +110,13 @@ get_code_actions :: proc(
 		)
 	}
 
+	add_fill_struct_action(
+		&ast_context,
+		&position_context,
+		strings.clone(document.uri.uri, context.temp_allocator),
+		&actions,
+	)
+
 	add_objc_block_handler_action(
 		document,
 		&ast_context,
